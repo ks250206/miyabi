@@ -1,0 +1,158 @@
+import miyabi.{Node, el, text, when, keyed}
+
+pub struct Booking {
+  pub id: String,
+  pub room: String,
+  pub title: String,
+  pub hour: Int,
+}
+
+pub struct Model {
+  pub bookings: Array[Booking],
+  pub phase: String,
+  pub query: String,
+  pub descending: Bool,
+  pub title: String,
+  pub room: String,
+  pub hour: Int,
+  pub message: String,
+}
+
+fn rooms() -> Array[String] { ["桜", "藤", "楓", "若竹"] }
+
+pub fn initial() -> Model {
+  Model { bookings: [], phase: "loading", query: "", descending: false, title: "", room: "桜", hour: 13, message: "" }
+}
+
+pub fn loaded(rows: Array[Booking]) -> Model {
+  Model { bookings: rows, phase: "ready", ..initial() }
+}
+
+pub fn failed() -> Model { Model { phase: "failed", ..initial() } }
+
+fn add(m: Model) -> Model {
+  let title = m.title.trim()
+  if title.is_empty() {
+    return Model { message: "予約名を入力してください", ..m }
+  }
+  for b in m.bookings {
+    if b.room == m.room && b.hour == m.hour {
+      return Model { message: "この時間は予約済みです", ..m }
+    }
+  }
+  let id = "new-" + m.bookings.len().to_string()
+  let row = Booking { id, title, room: m.room, hour: m.hour }
+  Model { bookings: m.bookings.push(row), title: "", query: "", message: "予約を追加しました", ..m }
+}
+
+pub fn update(m: Model, action: String, value: String, key: String) -> Model {
+  if m.phase != "ready" {
+    return m
+  }
+  match action {
+    "search" => Model { query: value, ..m },
+    "sort" => Model { descending: !m.descending, ..m },
+    "title" => Model { title: value, message: "", ..m },
+    "room" => Model { room: value, message: "", ..m },
+    "hour" => Model { hour: value.to_int().unwrap_or(m.hour), message: "", ..m },
+    "add" => add(m),
+    "rename" => {
+      let mut rows: Array[Booking] = []
+      for b in m.bookings {
+        if b.id == key && !value.trim().is_empty() {
+          rows = rows.push(Booking { title: value.trim(), ..b })
+        } else {
+          rows = rows.push(b)
+        }
+      }
+      Model { bookings: rows, ..m }
+    },
+    _ => m,
+  }
+}
+
+pub fn visible(m: Model) -> Array[Booking] {
+  let term = m.query.trim().to_lower()
+  let mut rows: Array[Booking] = []
+  for b in m.bookings {
+    if b.title.to_lower().contains(term) || b.room.contains(term) {
+      rows = rows.push(b)
+    }
+  }
+  let sign = if m.descending { -1 } else { 1 }
+  rows.sort_by_key(fn(b: Booking) { sign * b.hour })
+}
+
+fn clock(hour: Int) -> String {
+  let prefix = if hour < 10 { "0" } else { "" }
+  prefix + hour.to_string() + ":00"
+}
+
+fn icon(name: String) -> Node {
+  el("span", []).attr("class", "icon " + name).attr("aria-hidden", "true")
+}
+
+fn row(b: Booking) -> Node {
+  let title = el("input", []).attr("value", b.title).attr("aria-label", b.title + " の予約名").attr("maxlength", "40").on("change", "rename")
+  el("li", [
+    el("span", [text(clock(b.hour) + " – " + clock(b.hour + 1))]).attr("class", "time"),
+    el("span", [text(b.room)]).attr("class", "room").attr("data-room", b.room),
+    el("label", [title, icon("edit")]).attr("class", "editable"),
+  ]).attr("class", "row")
+}
+
+fn schedule(m: Model) -> Node {
+  let rows = visible(m)
+  let order = if m.descending { "遅い順" } else { "早い順" }
+  let search = el("input", []).attr("type", "search").attr("aria-label", "予約を検索").attr("placeholder", "予約名・会議室で検索").attr("value", m.query).on("input", "search")
+  let sort = el("button", [icon("sort"), text(order)]).attr("id", "sort").attr("type", "button").on("mousedown.prevent", "").on("click", "sort")
+  let summary = rows.len().to_string() + "件"
+  let body = if rows.is_empty() {
+    el("p", [text("該当する予約はありません")]).attr("class", "empty")
+  } else {
+    el("ul", keyed(rows, fn(b: Booking) { b.id }, row))
+  }
+  el("section", [
+    el("div", [
+      el("label", [icon("search"), search]).attr("class", "search-box"),
+      sort,
+    ]).attr("class", "tools"),
+    el("div", [el("span", [text("時間")]), el("span", [text("会議室")]), el("span", [text("予約名")]), el("span", [text(summary)]).attr("aria-live", "polite")]).attr("class", "columns"),
+    body,
+  ]).attr("class", "panel schedule").attr("aria-label", "予約一覧")
+}
+
+fn field(label: String, control: Node) -> Node {
+  el("label", [text(label), control]).attr("class", "field")
+}
+
+fn form(m: Model) -> Node {
+  let mut room_options: Array[Node] = []
+  for room in rooms() { room_options = room_options.push(el("option", [text(room)]).attr("value", room)) }
+  let mut times: Array[Node] = []
+  for hour in 9..<18 {
+    times = times.push(el("option", [text(clock(hour) + " – " + clock(hour + 1))]).attr("value", hour.to_string()))
+  }
+  let title = el("input", []).attr("name", "title").attr("maxlength", "40").attr("value", m.title).attr("placeholder", "例）企画ミーティング").on("input", "title")
+  let room = el("select", room_options).attr("name", "room").attr("value", m.room).on("change", "room")
+  let hour = el("select", times).attr("name", "hour").attr("value", m.hour.to_string()).on("change", "hour")
+  let feedback = el("p", [text(m.message)]).attr("role", "status")
+  let fields = [
+    el("h2", [icon("calendar"), text("新規予約")]),
+    field("予約名", title),
+    field("会議室", room),
+    field("時間", hour),
+    el("button", [icon("plus"), text("予約を追加")]).attr("type", "submit"),
+  ]
+  el("form", fields.concat(when(!m.message.is_empty(), feedback))).attr("class", "panel").on("submit.prevent", "add")
+}
+
+pub fn view(m: Model) -> Node {
+  if m.phase == "loading" {
+    return el("p", [text("予約を読み込み中…")]).attr("role", "status")
+  }
+  if m.phase == "failed" {
+    return el("div", [text("予約を読み込めませんでした"), el("button", [text("再試行")]).on("click", "retry")]).attr("role", "alert")
+  }
+  el("div", [schedule(m), form(m)]).attr("class", "layout")
+}

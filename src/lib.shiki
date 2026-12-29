@@ -1,0 +1,41 @@
+pub struct Node {
+  pub tag: String,
+  pub key: String,
+  pub text: String,
+  pub attrs: Array[(String, String)],
+  pub events: Array[(String, String)],
+  pub children: Array[Node],
+}
+
+pub fn el(tag: String, children: Array[Node]) -> Node {
+  Node { tag, children, key: "", text: "", attrs: [], events: [] }
+}
+
+pub fn text(value: String) -> Node {
+  Node { text: value, ..el("", []) }
+}
+
+impl Node {
+  pub fn attr(self: Self, name: String, value: String) -> Node {
+    Node { attrs: self.attrs.push((name, value)), ..self }
+  }
+
+  pub fn on(self: Self, event: String, action: String) -> Node {
+    Node { events: self.events.push((event, action)), ..self }
+  }
+
+  pub fn keyed(self: Self, key: String) -> Node {
+    Node { key, ..self }
+  }
+}
+
+/// Each sibling needs a unique, nonempty key that survives reordering.
+pub fn keyed[T](rows: Array[T], key: fn(T) -> String, render: fn(T) -> Node) -> Array[Node] {
+  let mut children: Array[Node] = []
+  for row in rows { children = children.push(render(row).keyed(key(row))) }
+  children
+}
+
+pub fn when(condition: Bool, child: Node) -> Array[Node] {
+  if condition { [child] } else { [] }
+}

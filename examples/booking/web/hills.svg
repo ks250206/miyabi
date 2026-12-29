@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 180" preserveAspectRatio="xMaxYMax slice">
+  <defs>
+    <linearGradient id="mist"><stop stop-color="#e6f2ed"/><stop offset="1" stop-color="#e6f2ed" stop-opacity="0"/></linearGradient>
+    <pattern id="lines" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+      <path d="M0 0V5" stroke="#fff" stroke-width="1.2" opacity=".3"/>
+    </pattern>
+    <path id="slope" d="M304 180Q410 91 493 121T649 128Q714 96 762 110T900 116V180"/>
+  </defs>
+  <circle cx="652" cy="73" r="46" fill="#f5b48a"/>
+  <path d="M145 180Q288 67 407 108T657 90T900 52V180" fill="#b5dace"/>
+  <path d="M387 180Q491 70 599 95T771 69T900 28V180" fill="#8ac2b2"/>
+  <path d="M78 180Q246 80 393 132T639 137Q771 93 900 149V180" fill="#77b3a6"/>
+  <use href="#slope" fill="#53998e"/><use href="#slope" fill="url(#lines)"/>
+  <path d="M502 180Q600 128 694 140T830 100T900 83V180" fill="#367d72"/>
+  <path d="M643 180Q730 176 806 136T900 122V180" fill="#236056"/>
+  <path d="M462 62q10 -2 16 6q4 -10 15 -12m18 -21q7 -2 12 4q3 -7 10 -8m-12 39q6 -2 10 3q3 -6 8 -6" stroke="#488479" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path fill="url(#mist)" d="M0 0H420V180H0Z"/>
+</svg>
