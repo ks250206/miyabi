@@ -1,0 +1,23 @@
+import miyabi.{text, el, keyed, when}
+
+@test fn node_builder_preserves_original() {
+  let base = el("button", [text("保存")])
+  let save = base.attr("type", "button").on("click", "save").keyed("primary")
+  assert base.attrs.is_empty() && base.events.is_empty()
+  assert save.tag == "button" && save.key == "primary"
+  assert save.attrs[0] == ("type", "button")
+  assert save.events[0] == ("click", "save")
+  assert save.children[0].text == "保存"
+}
+
+@test fn keys_follow_items() {
+  let items = keyed([3, 1], fn(i: Int) { i.to_string() }, fn(i: Int) { el("li", [text("row " + i.to_string())]) })
+  assert items[0].key == "3"
+  assert items[1].key == "1" && items[1].children[0].text == "row 1"
+}
+
+@test fn conditional_children() {
+  let node = text("empty")
+  assert when(false, node).is_empty()
+  assert when(true, node)[0].text == "empty"
+}

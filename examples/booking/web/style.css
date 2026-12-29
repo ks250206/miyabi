@@ -1,0 +1,94 @@
+* { box-sizing: border-box }
+:root {
+  font-family: system-ui, "Noto Sans JP", sans-serif;
+  color: #203732;
+  background: #f5f7f6;
+  --accent: #16695c;
+  --line: #e3e9e6;
+  --muted: #5e716b;
+  --columns: 28% 21% 1fr;
+}
+body, h1, h2, p, ul { margin: 0 }
+.wrap { width: min(1120px, 91%); margin-inline: auto }
+header { background: white; border-bottom: 1px solid var(--line) }
+.bar, h2, .banner p, button, .tools, .search-box, .editable, .room, .demo { display: flex; align-items: center }
+.bar { height: 72px; gap: 9px }
+strong { font: bold 29px Georgia, serif; letter-spacing: -1px; color: #15594f }
+.brand-label { font-size: 14px; color: var(--muted); margin-left: 10px; padding-left: 19px; border-left: 1px solid #d5deda }
+.demo { margin-left: auto; gap: 8px; font-size: 12px; color: var(--muted) }
+.demo::before, .room::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor }
+.demo::before { background: #4b9c84 }
+.banner {
+  background: #e6f2ed url(hills.svg) right bottom / auto 100% no-repeat;
+  border-radius: 18px;
+  padding: 31px 40px;
+  margin: 32px 0 24px;
+  color: #164c42;
+}
+h1 { font-size: 32px; letter-spacing: .05em; line-height: 1.4 }
+.banner p { font-size: 15px; font-weight: 500; margin-top: 10px; gap: 9px }
+.layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 24px; align-items: start }
+.panel { background: white; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 3px 9px #16382a04; overflow: hidden }
+.icon { width: 1.25em; height: 1.25em; flex: none; background: currentColor; mask: url(icons.svg) center top / 100% 500% no-repeat }
+.search { mask-position: center 25% }
+.sort { mask-position: center 50% }
+.plus { mask-position: center 75% }
+.edit { mask-position: center bottom; color: #81958d; width: 16px; height: 16px }
+button, input, select { font: inherit; color: inherit; min-width: 0; background: white }
+button, select { cursor: pointer }
+input, select, button, .search-box { border-radius: 9px; border: 1px solid #d5dfda; height: 44px; padding: 0 13px; font-size: 14px }
+button { gap: 8px; font-weight: 600; justify-content: center; white-space: nowrap }
+button:hover { background: #f3f8f6 }
+:focus-visible, .search-box:focus-within { outline: 2px solid #449787; outline-offset: 1px }
+.tools { padding: 21px 26px; gap: 14px }
+.search-box { flex: 1; gap: 10px; min-width: 0; color: var(--muted) }
+.search-box input, .editable input { border: none; padding: 0; background: transparent; width: 100%; color: #203732 }
+.search-box input { outline: none }
+input::placeholder { color: #798984 }
+.columns, .row { display: grid; grid-template-columns: var(--columns); align-items: center; padding-inline: 27px }
+.columns { grid-template-columns: var(--columns) auto; background: #f7f9f8; height: 42px; font-size: 12px; font-weight: 600; color: var(--muted) }
+ul { padding: 0; list-style: none }
+.row { font-size: 14px; height: 68px; border-top: 1px solid #edf0ef }
+.row:hover, .row:focus-within { background: #fbfcfb }
+.time { font-variant-numeric: tabular-nums; font-weight: 550 }
+.room { border-radius: 20px; width: 74px; gap: 7px; justify-content: center; font-weight: 600; font-size: 13px; line-height: 28px }
+.room[data-room="桜"] { background: #fcecef; color: #a84361 }
+.room[data-room="藤"] { background: #f1efff; color: #6550ab }
+.room[data-room="楓"] { background: #fff0df; color: #995019 }
+.room[data-room="若竹"] { background: #e4f5ec; color: #217052 }
+.editable { gap: 10px; cursor: text }
+.editable input { height: 32px; font-weight: 500; text-overflow: ellipsis; border-radius: 3px }
+form { padding: 26px 28px 30px }
+h2 { gap: 10px; font-size: 20px; margin-bottom: 24px }
+h2 .icon { color: var(--accent) }
+.field { display: block; margin-top: 18px; font-weight: 600; font-size: 13px }
+.field input, select { display: block; width: 100%; margin-top: 8px; font-weight: 400 }
+select { appearance: none; background: linear-gradient(45deg, transparent 50%, #506b61 50%) right 20px center / 6px 6px no-repeat, linear-gradient(135deg, #506b61 50%, transparent 50%) right 14px center / 6px 6px no-repeat }
+form button { background: var(--accent); color: white; width: 100%; height: 48px; margin-top: 27px; border: 0; font-size: 15px }
+form button:hover { background: #0d564a }
+form [role=status] { margin-top: 16px; font-size: 14px; text-align: center }
+#app > [role], .empty { padding: 44px 20px; text-align: center; color: var(--muted) }
+[role=alert] button { margin: 16px auto }
+footer { font-size: 12px; color: var(--muted); margin: 24px 0 36px; text-align: center }
+@media (max-width: 930px) {
+  .layout { grid-template-columns: 1fr }
+  .banner { background-size: auto 85% }
+}
+@media (max-width: 640px) {
+  :root { --columns: 37% 25% 1fr }
+  .bar { height: 60px }
+  .brand-label { font-size: 12px; margin-left: 4px; padding-left: 12px }
+  .banner { padding: 20px; margin: 18px 0 16px; background-size: auto 60%; background-position: right -36px bottom }
+  h1 { font-size: 24px }
+  .banner p { font-size: 12px; margin-top: 6px }
+  .layout { gap: 16px }
+  .tools { padding: 15px 12px; gap: 8px }
+  .search-box, #sort { padding-inline: 9px; gap: 6px }
+  #sort, .search-box input, .time { font-size: 12px }
+  .columns, .row { padding-inline: 12px }
+  .room { width: 60px; font-size: 12px; line-height: 24px }
+  .row { height: auto; min-height: 55px }
+  .editable input { font-size: 13px }
+  .edit { display: none }
+  form { padding: 22px 20px }
+}
