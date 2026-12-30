@@ -1,0 +1,66 @@
+---
+title: 状態と更新
+description: signal と derived で、状態の変更を画面へ伝える
+---
+
+状態の管理は、`host/state.mjs` の 3 つの関数で行います。画面を使わない処理でも利用できます。
+
+## 値を持つ
+
+`signal` は、読み書きできる値です。
+
+```js
+import { signal, derived, batch } from "./host/state.mjs";
+
+const count = signal(0);
+count.set(count.get() + 1);
+```
+
+配列やオブジェクトは、中身を書き換えずに新しい値と置き換えます。同じ値を設定しても通知しません。
+
+## 値から計算する
+
+`derived` は、ほかの値から計算した読み取り専用の値です。元の値が変わったときだけ計算し直します。
+
+```js
+const price = signal(1200);
+const amount = signal(2);
+const total = derived([price, amount], (p, a) => p * a);
+total.get(); // 2400
+```
+
+画面も同じ仕組みです。`derived([model], view)` が返す `Node` を、`mount` が受け取ります。
+
+## 変更を知る
+
+`subscribe` は、値が変わったときに新しい値と前の値を渡します。戻り値の関数で解除します。
+
+```js
+const stop = total.subscribe((next, old) => console.log(old, "→", next));
+amount.set(3); // 2400 → 3600
+stop();
+```
+
+## 変更をまとめる
+
+`batch` の中で複数の値を変えると、通知は最後に 1 回だけ届きます。
+
+```js
+batch(() => {
+  price.set(1000);
+  amount.set(5);
+});
+```
+
+`mount` に渡した関数は、自動で `batch` の中で実行されます。値そのものはすぐに変わりますが、画面の更新は関数が終わった後です。更新後の要素を扱うときは、`queueMicrotask` で待ちます。
+
+## 終了する
+
+`mount` の戻り値は、画面を片付ける関数です。購読とイベントを解除し、要素を取り除きます。
+
+```js
+const destroy = mount(root, screen, dispatch);
+destroy();
+```
+
+同じ要素にもう一度 `mount` すると、前の画面は自動で片付けられます。

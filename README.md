@@ -1,5 +1,7 @@
 # Miyabi（雅）
 
+[公式ガイド](https://ks250206.github.io/miyabi/) · [予約サンプルを触る](https://ks250206.github.io/miyabi/booking/) · [部品集 Iroha のガイド](https://ks250206.github.io/iroha/)
+
 Shiki Edition 2026 向けの Web UI ライブラリです。Shiki で状態から画面を組み立て、ブラウザ上で変更のあった DOM を更新します。キー付きリストでは並べ替えの際も編集中の入力欄を保持します。
 
 ![会議室の予約一覧と新規予約フォーム](docs/booking.png)
@@ -105,6 +107,18 @@ scripts/check.sh
 ```
 
 インストール済みの Chromium も `CHROMIUM_PATH=/usr/bin/chromium scripts/check.sh` で使用できます。CI ではライブラリとサンプルの両方に `shiki fmt --check`、`shiki check`、`shiki lint`、`shiki test` を実行し、生成した ES モジュールと実際の画面を Node.js と Playwright で検証します。
+
+### ガイドを編集する
+
+ガイドは [docs](docs) にあります。実演の Shiki コードは `docs/demos/src`、本文は `docs/src/content/docs` です。`main` に入ると GitHub Pages へ公開します。
+
+```sh
+cd docs
+npm ci
+npm run dev
+```
+
+公開と同じ状態は `SHIKI_BASE=/miyabi/ npm run build` と `SHIKI_BASE=/miyabi/ npm test` で検査します。導入手順の実行、リンク切れ、実演の起動、明暗両テーマのアクセシビリティを調べます。
 
 ## サーバー側で HTML を生成する
 

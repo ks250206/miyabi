@@ -1,0 +1,45 @@
+---
+title: Miyabi 公式ガイド
+description: Shiki で Web 画面を組み立て、変わった部分だけを更新するライブラリ。実演を動かしながら使い方を学べます。
+template: splash
+hero:
+  title: 'Miyabi <span>雅</span>'
+  tagline: Shiki の関数で画面を組み立てるライブラリです。状態が変わると、変わった部分だけを更新します。並べ替えの途中でも、入力中の文字を保ちます。
+  image:
+    html: '<img src="./booking.png" alt="Miyabi で作った会議室の予約一覧" />'
+  actions:
+    - text: 最初の画面を作る
+      link: ./guide/start/
+      icon: right-arrow
+    - text: 予約サンプルを触る
+      link: ./booking/
+      variant: secondary
+---
+
+import Demo from '~/Demo.astro'
+
+## 書いたコードが、そのまま画面になる
+
+<div class="pair">
+<Demo name="counter" />
+</div>
+
+ボタンを押すと、変わった文字だけを書き換えます。下の行には、ブラウザが実際に変更した DOM の数を表示しています。
+
+## 並べ替えても、入力を失わない
+
+<Demo name="list" code={false} />
+
+文字を編集し、そのまま「逆順にする」を押してください。行が動いても、入力中の文字とカーソルが残ります。仕組みは[一覧とキー](./guide/lists/)で説明しています。
+
+## 目的から探す
+
+- [画面の定義](./guide/view/)：要素、属性、条件による表示
+- [操作を受け取る](./guide/events/)：クリック、入力、フォームの送信
+- [データの読み込み](./guide/data/)：読み込み中、失敗、再試行
+- [テスト](./guide/test/)：ブラウザを使わない確認
+- [サーバー側での HTML 生成](./guide/ssr/)：同じ画面を HTML として出力
+
+## 関連するガイド
+
+ボタン、入力欄、表、ダイアログなどの部品は [Iroha](https://ks250206.github.io/iroha/) にあります。Shiki の文法は [Shiki のガイド](https://ks250206.github.io/shiki-lang/)で学べます。

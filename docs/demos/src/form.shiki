@@ -1,0 +1,35 @@
+import miyabi.{Node, el, text, when}
+
+pub struct Model {
+  pub title: String = "",
+  pub room: String = "桜",
+  pub message: String = "",
+}
+
+pub fn initial() -> Model { Model { .. } }
+
+pub fn update(m: Model, action: String, value: String, _key: String) -> Model {
+  match action {
+    "title" => Model { title: value, message: "", ..m },
+    "room" => Model { room: value, message: "", ..m },
+    "add" => if m.title.trim().is_empty() {
+      Model { message: "予約名を入力してください", ..m }
+    } else {
+      Model { title: "", message: m.room + "で「" + m.title.trim() + "」を予約しました", ..m }
+    },
+    _ => m,
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  let title = el("input", []).attr("name", "title").attr("value", m.title).on("input", "title")
+  let mut rooms: Array[Node] = []
+  for name in ["桜", "藤", "楓"] { rooms = rooms.push(el("option", [text(name)]).attr("value", name)) }
+  let room = el("select", rooms).attr("name", "room").attr("value", m.room).on("change", "room")
+  let message = el("p", [text(m.message)]).attr("role", "status")
+  el("form", [
+    el("label", [text("予約名"), title]),
+    el("label", [text("会議室"), room]),
+    el("button", [text("予約する")]).attr("type", "submit"),
+  ].concat(when(!m.message.is_empty(), message))).on("submit.prevent", "add")
+}

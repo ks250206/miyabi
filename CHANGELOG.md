@@ -7,6 +7,7 @@
 ### 追加
 
 - `render_html` と `render_to` で、表、`textarea`、`progress`、`a` のリンク、ポップオーバーと `novalidate` の属性に対応
+- 実演をページ上で動かせる[公式ガイド](https://ks250206.github.io/miyabi/)
 
 ## 0.1.0
 

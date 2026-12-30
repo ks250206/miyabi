@@ -1,0 +1,50 @@
+---
+title: 画面の定義
+description: 要素とテキスト、属性、条件による表示
+---
+
+import Demo from '~/Demo.astro'
+
+画面は、`el` と `text` で作る `Node` の木です。
+
+```shiki
+el("p", [text("こんにちは、"), el("strong", [text(name)])]).attr("class", "greeting")
+```
+
+- `el` は、タグ名と子要素から要素を作ります。子要素がなければ空の配列を渡します。
+- `text` は文字列を表示します。`<` などの記号も文字としてそのまま表示するため、利用者が入力した文字列を安全に渡せます。
+
+タグ名、属性名、URL には、アプリが管理する値を使ってください。
+
+## 属性を付ける
+
+`.attr` で属性の名前と値を指定します。元の `Node` は変えずに、属性を加えた新しい `Node` を返します。
+
+```shiki
+let base = el("button", [text("保存")]).attr("type", "button")
+let node = if busy { base.attr("disabled", "") } else { base }
+```
+
+`disabled` や `hidden` は、付いているだけで有効になります。無効にするときは `"false"` を渡すのではなく、属性を付けません。
+
+同じ名前の属性は 1 回だけ付けます。重複があると、[HTML の生成](../ssr/)でエラーになります。
+
+## 条件で表示を切り替える
+
+<Demo name="notice" />
+
+`when` は、条件が成り立つときだけ要素を 1 つ含む配列を返します。`concat` で、ほかの子要素とつなげます。
+
+どちらかを必ず表示するときは、`if` の結果をそのまま子要素にします。
+
+## 画面を関数に分ける
+
+`Node` は普通の値なので、画面の一部を関数に切り出せます。
+
+```shiki
+fn field(label: String, control: Node) -> Node {
+  el("label", [text(label), control]).attr("class", "field")
+}
+```
+
+よく使うボタンや入力欄、ダイアログは、部品集の [Iroha](https://ks250206.github.io/iroha/) に用意してあります。

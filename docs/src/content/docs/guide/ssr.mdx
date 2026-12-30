@@ -1,0 +1,51 @@
+---
+title: サーバー側での HTML 生成
+description: ブラウザを使わずに、同じ画面を HTML として出力する
+---
+
+`render_html` は、`Node` を HTML の文字列にします。DOM を使わないので、サーバーやビルドの処理でも動きます。
+
+```shiki
+import miyabi
+
+pub fn server_view(m: Model) -> Result[String, String] {
+  miyabi.render_html(view(m))
+}
+```
+
+`miyabi.render_html(counter.view(3))` の結果は、`<button type="button">回数 3</button>` です。操作名とキーは HTML に出力しません。
+
+このガイドの実演も、サイトを作るときに同じ方法で HTML にしています。JavaScript が動く前から内容が見えるのは、そのためです。
+
+## ブラウザで引き継ぐ
+
+HTML だけでは、操作は届きません。同じ要素に `mount` すると、生成済みの内容を置き換えて、操作できる画面にします。
+
+## 出力できる範囲
+
+安全に出力できると確認できたものだけを出力し、それ以外はエラーにします。
+
+- **要素**：見出し、段落、一覧、表、フォーム、`dialog`、`details`、リンクなどの一般的な要素に対応します。`script`、`style`、`img`、SVG は出力できません。
+- **属性**：`id`、`class`、`role`、`aria-*`、`data-*` と、フォームや表の一般的な属性に対応します。`style` と `onclick` などは出力できません。
+- **テキストと属性の値**：記号をエスケープします。
+- **`textarea`**：`value` 属性の値を内容として出力します。
+- **リンク**：`href` は `a` だけに使えます。`/`、`#`、`?`、`./`、`../`、`https://`、`http://`、`mailto:`、`tel:` で始まる値を出力し、`javascript:` などはエラーにします。`page.html` は `./page.html` と書きます。
+
+同じ要素の属性の重複と、同じ親の中でのキーの重複もエラーです。すべての名前は[ソースコード](https://github.com/ks250206/miyabi/blob/main/src/lib.shiki)にあります。
+
+:::caution
+この検査は HTML を生成するときだけ行います。`mount` に渡すリンク先は、アプリで確認してください。
+:::
+
+## 少しずつ出力する
+
+`render_to` は、開始タグ、テキスト、終了タグを順番に関数へ渡します。関数の戻り値を、次の呼び出しに引き継ぎます。
+
+```shiki
+let start: Array[String] = []
+let parts = miyabi.render_to(node, start, fn(items: Array[String], part: String) {
+  Ok(items.push(part))
+})
+```
+
+途中で失敗すると、そこで止まります。すでに渡した部分は取り消せないため、全体の成功を確かめてから送るときは `render_html` を使います。

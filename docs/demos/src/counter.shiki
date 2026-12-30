@@ -1,0 +1,11 @@
+import miyabi.{Node, el, text}
+
+pub fn initial() -> Int { 0 }
+
+pub fn update(count: Int, action: String, _value: String, _key: String) -> Int {
+  if action == "increment" { count + 1 } else { count }
+}
+
+pub fn view(count: Int) -> Node {
+  el("button", [text("回数 " + count.to_string())]).attr("type", "button").on("click", "increment")
+}

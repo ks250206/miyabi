@@ -1,0 +1,39 @@
+---
+title: テスト
+description: 画面と状態の変化を、ブラウザを使わずに Shiki で確かめる
+---
+
+`view` と `update` は、値を受け取って値を返す普通の関数です。ブラウザを起動しなくても、`shiki test` で確かめられます。
+
+[最初の画面](../start/)のカウンターでは、次のように書けます。
+
+```shiki title="tests/counter.shiki"
+import counter.{update, view}
+import miyabi
+
+@test fn button_shows_the_count() {
+  let node = view(3)
+  assert node.children[0].text == "回数 3"
+  assert node.events == [("click", "increment")]
+}
+
+@test fn increment_adds_one() {
+  assert update(3, "increment") == 4
+}
+
+@test fn html_matches_the_screen() {
+  assert miyabi.render_html(view(3)) == Ok("<button type=\"button\">回数 3</button>")
+}
+```
+
+```sh
+shiki test
+```
+
+- **表示**：`Node` の `text`、`attrs`、`events`、`children` を読みます。各フィールドは[リファレンス](../../reference/shiki/#node)にあります。
+- **状態の変化**：`update` に操作名と値を渡し、次の状態を確かめます。
+- **HTML**：`render_html` の結果を比べると、画面の構造をまとめて確かめられます。
+
+## ブラウザで確かめること
+
+フォーカスの移動、入力中の文字、CSS による見た目は、ブラウザでの確認が必要です。Miyabi 自身は、並べ替えと入力の保持を [Playwright のテスト](https://github.com/ks250206/miyabi/blob/main/tests/browser.test.mjs)で検査しています。

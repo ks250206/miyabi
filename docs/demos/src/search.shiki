@@ -1,0 +1,14 @@
+import miyabi.{Node, el, text, keyed}
+
+pub fn initial() -> String { "" }
+
+pub fn update(query: String, action: String, value: String, _key: String) -> String {
+  if action == "search" { value } else { query }
+}
+
+pub fn view(query: String) -> Node {
+  let rooms: Array[String] = ["桜の間", "藤の間", "楓の間", "若竹", "桜ホール"].iter().filter(fn(name: String) { name.contains(query.trim()) }).collect()
+  let input = el("input", []).attr("type", "search").attr("aria-label", "会議室を検索").attr("placeholder", "例）桜").attr("value", query).on("input", "search")
+  let items = keyed(rooms, fn(name: String) { name }, fn(name: String) { el("li", [text(name)]) })
+  el("div", [input, el("p", [text(rooms.len().to_string() + "件")]).attr("role", "status"), el("ul", items)])
+}

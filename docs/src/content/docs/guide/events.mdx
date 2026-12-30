@@ -1,0 +1,48 @@
+---
+title: 操作を受け取る
+description: クリック、入力、フォームの送信をアプリへ渡す
+---
+
+import Demo from '~/Demo.astro'
+
+`.on` で、イベントの種類と操作名を結び付けます。イベントが起きると、`mount` に渡した関数へ次の順に届きます。
+
+```js
+mount(root, screen, (action, value, key, event) => {
+  model.set(update(model.get(), action, value, key));
+});
+```
+
+| 引数 | 内容 |
+| --- | --- |
+| `action` | `.on` に書いた操作名 |
+| `value` | イベントを付けた要素の `value`。ない要素では空文字 |
+| `key` | 最も近い[キー](../lists/)。ない場合は空文字 |
+| `event` | ブラウザのイベント |
+
+## 入力した文字を受け取る
+
+<Demo name="search" />
+
+`input` は文字を打つたびに、`change` は確定したときに届きます。`value` 属性に状態の値を渡しておくと、アプリから値を変えたときに入力欄も変わります。
+
+## フォームを送信する
+
+<Demo name="form" />
+
+`submit.prevent` のように `.prevent` を付けると、ブラウザの既定の動作を止めます。付けないと、フォームの送信でページが再読み込みされます。
+
+予約すると `title` を空に戻し、入力欄も空になります。
+
+## チェックボックスの値
+
+チェックボックスの `value` は、選択しても変わりません。`event` から `checked` を読みます。
+
+```js
+mount(root, screen, (action, value, key, event) => {
+  const input = action === "agree" ? String(event.currentTarget.checked) : value;
+  model.set(update(model.get(), action, input, key));
+});
+```
+
+`checked` 属性は、最初の表示だけを決めます。利用者が操作した後に、アプリから選択を戻すことはできません。戻す必要があるときは、[Iroha のチェックボックス](https://ks250206.github.io/iroha/components/checkbox/)を使うか、描画の後に `checked` を設定します。
