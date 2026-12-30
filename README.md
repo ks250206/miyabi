@@ -105,3 +105,16 @@ scripts/check.sh
 ```
 
 インストール済みの Chromium も `CHROMIUM_PATH=/usr/bin/chromium scripts/check.sh` で使用できます。CI ではライブラリとサンプルの両方に `shiki fmt --check`、`shiki check`、`shiki lint`、`shiki test` を実行し、生成した ES モジュールと実際の画面を Node.js と Playwright で検証します。
+
+## サーバー側で HTML を生成する
+
+`miyabi.render_html(node)` は DOM を使わず `Result[String, String]` を返します。[予約例](examples/booking/src/lib.shiki) の `server_view` はブラウザと同じ `view` を使います。ビルド後は Node.js からも実行できます。
+
+```sh
+npm run build
+node --input-type=module -e 'import {loaded,server_view} from "./dist/booking.mjs"; console.log(server_view(loaded([])).value)'
+```
+
+- テキストと二重引用符で囲む属性値は `std.html.escape` で処理します。キーや `.on` のイベントは HTML に出力しません。対話操作にはブラウザで `mount` します。
+- 一般的なレイアウト、リスト、フォーム要素に対応します。未対応のタグ・属性、URL やスタイル、イベント属性、属性名や兄弟キーの重複はエラーにします。使用できる名前は [実装](src/lib.shiki) にあります。タグの入れ子は HTML の規則に従ってください。
+- `render_to(node, initial, write)` は開始タグ、テキスト、終了タグを順番に渡し、コールバックの戻り値を次の状態に使います。[分割出力の例](tests/view.shiki) のとおり、失敗した時点で止まります。すでに渡した断片を取り消せないため、送信前に全体の成功を確認する場合は `render_html` を使います。HTTP 配信は呼び出し側が担当します。
