@@ -1,0 +1,21 @@
+import miyabi.command.{Command, call, cancel, delay, get, post, request}
+
+struct Draft {
+  title: String,
+  hour: Int,
+}
+
+@test fn requests() {
+  let list = get("/rooms").done("loaded").failed("failed").status(401, "login").latest("rooms")
+  assert list == Command { kind: "request", name: "GET", url: "/rooms", replies: [("done", "loaded"), ("failed", "failed"), ("401", "login")], slot: "rooms", .. }
+  let add = post("/rooms", Draft { title: "\"朝会\"", hour: 9 })
+  assert add.body == "{\"hour\":9,\"title\":\"\\\"朝会\\\"\"}"
+  assert add.headers == [("Content-Type", "application/json")]
+  assert request("DELETE", "/rooms/1").header("If-Match", "2").keyed("1") == Command { kind: "request", name: "DELETE", url: "/rooms/1", headers: [("If-Match", "2")], key: "1", .. }
+}
+
+@test fn other_commands() {
+  assert delay(300, "search") == Command { kind: "delay", wait: 300, replies: [("done", "search")], .. }
+  assert call("focus", "title") == Command { kind: "call", name: "focus", body: "title", .. }
+  assert cancel("rooms") == Command { kind: "cancel", slot: "rooms", .. }
+}

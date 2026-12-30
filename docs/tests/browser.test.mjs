@@ -71,7 +71,7 @@ for (const colorScheme of ["light", "dark"]) {
     };
     await Promise.all([work(), work(), work(), work()]);
     assert.deepEqual(found, []);
-    assert.ok(demos > 9);
+    assert.ok(demos > 11);
   });
 }
 
@@ -123,6 +123,18 @@ test("demos keep refused boxes, draw stars and connect the drawing area", async 
   await signature.root.getByText("書いた線：1本").waitFor();
   const pixel = await signature.root.locator("canvas").evaluate(el => [...el.getContext("2d").getImageData(50, 20, 1, 1).data]);
   assert.deepEqual(pixel, [255, 0, 0, 255]);
+});
+
+test("command demos load, fail, recover and save", async () => {
+  const rooms = await demo("guide/data/", "rooms");
+  await rooms.root.getByRole("button", { name: "読み込む" }).click();
+  await rooms.root.getByText("3室あります").waitFor();
+  assert.equal(await rooms.root.getByRole("listitem").count(), 3);
+  await rooms.root.getByRole("button", { name: "失敗させる" }).click();
+  await rooms.root.getByText("読み込めませんでした").waitFor();
+  const pad = await demo("guide/data/", "memo_pad");
+  await pad.root.getByLabel("メモ").pressSequentially("abc");
+  await pad.root.getByText(/に保存しました/).waitFor();
 });
 
 test("demos show without scripts, and the booking sample works at the published path", async () => {

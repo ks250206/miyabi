@@ -1,9 +1,32 @@
 ---
 title: JavaScript の API
-description: ブラウザ側で使う host/dom.mjs と host/state.mjs
+description: ブラウザ側で使う host/app.mjs、host/dom.mjs、host/state.mjs
 ---
 
-`host` フォルダーの 2 つのファイルを、アプリから配信します。ほかのライブラリには依存しません。
+`host` フォルダーの 3 つのファイルを、アプリから配信します。ほかのライブラリには依存しません。
+
+## host/app.mjs
+
+### `start(root, app, options)`
+
+Shiki のアプリを動かします。`app` は `initial`、`update`、`view` を持つモジュールです。形は[通信と非同期処理](../../guide/data/)にあります。
+
+`options` は省略できます。
+
+| 項目 | 内容 |
+| --- | --- |
+| `ports` | `call` で呼ぶ関数です。 |
+| `plugins` | [JavaScript の部品](../../guide/plugins/)です。 |
+| `model` | 最初の状態です。渡すと、`initial` を呼びません。 |
+| `mount` | 画面を表示する関数です。省略すると、Miyabi の `mount` を使います。 |
+
+戻り値には、次のものがあります。
+
+| 項目 | 内容 |
+| --- | --- |
+| `send(action, value, key)` | アプリの外から操作を送ります。`value` と `key` は省略できます。 |
+| `model` | 現在の状態です。 |
+| `stop()` | 実行中の処理を止め、画面を片付けます。 |
 
 ## host/dom.mjs
 

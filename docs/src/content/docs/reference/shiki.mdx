@@ -1,6 +1,6 @@
 ---
 title: Shiki の API
-description: miyabi モジュールが公開する型と関数
+description: miyabi と miyabi.command が公開する型と関数
 ---
 
 import Api from '~/Api.astro'
@@ -44,6 +44,32 @@ import Api from '~/Api.astro'
 - `render_to`：断片を順番に関数へ渡します。
 
 対応する要素と属性は、[サーバー側での HTML 生成](../../guide/ssr/)にあります。
+
+## 処理を頼む
+
+`miyabi.command` モジュールにあります。使い方は[通信と非同期処理](../../guide/data/)にあります。
+
+<Api names={["command.get", "command.post", "command.request_json", "command.request"]} />
+
+HTTP の要求を送ります。`post` と `request_json` は、値を JSON にして送ります。
+
+<Api names={["command.delay", "command.call", "command.cancel"]} />
+
+- `delay`：指定したミリ秒の後に、操作を送ります。
+- `call`：登録した JavaScript の関数を呼びます。
+- `cancel`：指定した枠で実行中の処理を止めます。
+
+<Api names={["command.Command.done", "command.Command.failed", "command.Command.status"]} />
+
+結果を受け取る操作名を決めます。
+
+<Api names={["command.Command.header", "command.Command.keyed", "command.Command.latest"]} />
+
+- `header`：要求のヘッダーを加えます。
+- `keyed`：結果と一緒に届くキーを決めます。
+- `latest`：処理を枠に入れます。同じ枠の前の処理は止まります。
+
+<Api names={["command.Command"]} />
 
 ## Node
 

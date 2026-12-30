@@ -1,0 +1,24 @@
+import miyabi.{Node, el, text}
+import miyabi.command.{Command, call, delay}
+
+pub struct Model {
+  pub note: String = "",
+  pub status: String = "書くと、手を止めた1秒後に保存します",
+}
+
+pub fn initial() -> (Model, Array[Command]) { (Model { .. }, []) }
+
+pub fn update(m: Model, action: String, value: String, _key: String) -> (Model, Array[Command]) {
+  match action {
+    "write" => (Model { note: value, status: "入力中…" }, [delay(1000, "save").latest("save")]),
+    "save" => (m, [call("store", m.note).done("saved").failed("failed")]),
+    "saved" => (Model { status: value + "に保存しました", ..m }, []),
+    "failed" => (Model { status: "保存できませんでした", ..m }, []),
+    _ => (m, []),
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  let note = el("input", []).attr("value", m.note).on("input", "write")
+  el("div", [el("label", [text("メモ"), note]), el("p", [text(m.status)]).attr("role", "status")])
+}

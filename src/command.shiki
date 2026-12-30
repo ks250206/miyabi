@@ -1,0 +1,65 @@
+/// Work for the browser to do after an update. Commands are plain values, so tests
+/// can compare them without a browser.
+pub struct Command {
+  /// "request", "delay", "call" or "cancel".
+  pub kind: String,
+  /// The HTTP method, or the name of a port.
+  pub name: String = "",
+  pub url: String = "",
+  /// The request body, or the value for a port.
+  pub body: String = "",
+  pub headers: Array[(String, String)] = [],
+  pub wait: Int = 0,
+  /// Pairs of an outcome ("done", "failed" or a status code) and an action.
+  pub replies: Array[(String, String)] = [],
+  pub key: String = "",
+  pub slot: String = "",
+}
+
+pub fn request(method: String, url: String) -> Command { Command { kind: "request", name: method, url, .. } }
+
+pub fn get(url: String) -> Command { request("GET", url) }
+
+/// Send a value as JSON. A generic method with a Codec does not compile to JavaScript
+/// with Shiki 0.14.1, so this is a function.
+pub fn request_json[T: Codec](method: String, url: String, value: T) -> Command {
+  let body = Json.encode(value).unwrap()
+  Command { body, ..request(method, url) }.header("Content-Type", "application/json")
+}
+
+pub fn post[T: Codec](url: String, value: T) -> Command { request_json("POST", url, value) }
+
+/// Send an action after some milliseconds.
+pub fn delay(ms: Int, action: String) -> Command { Command { kind: "delay", wait: ms, .. }.done(action) }
+
+/// Run a JavaScript function registered with the host.
+pub fn call(port: String, value: String) -> Command { Command { kind: "call", name: port, body: value, .. } }
+
+/// Stop the command that holds the slot, and drop its reply.
+pub fn cancel(slot: String) -> Command { Command { kind: "cancel", slot, .. } }
+
+impl Command {
+  /// Receives the response body, or the result of a port.
+  pub fn done(self: Self, action: String) -> Command { self.reply("done", action) }
+
+  /// Receives the response body, or an empty string when no response arrived.
+  /// For a port, receives the error message.
+  pub fn failed(self: Self, action: String) -> Command { self.reply("failed", action) }
+
+  /// Choose another action for one status code. Receives the response body.
+  pub fn status(self: Self, code: Int, action: String) -> Command { self.reply(code.to_string(), action) }
+
+  fn reply(self: Self, outcome: String, action: String) -> Command {
+    Command { replies: self.replies.push((outcome, action)), ..self }
+  }
+
+  pub fn header(self: Self, name: String, value: String) -> Command {
+    Command { headers: self.headers.push((name, value)), ..self }
+  }
+
+  /// Pass this key to the action, for example to tell which row it belongs to.
+  pub fn keyed(self: Self, key: String) -> Command { Command { key, ..self } }
+
+  /// Hold a named slot. A later command for the same slot stops this one.
+  pub fn latest(self: Self, slot: String) -> Command { Command { slot, ..self } }
+}

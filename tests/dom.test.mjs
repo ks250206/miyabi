@@ -1,54 +1,6 @@
-import { test, before, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { once } from "node:events";
-import { chromium } from "playwright";
-import { serve } from "../scripts/serve.mjs";
-
-let browser, server, url;
-before(async () => {
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-  server = serve();
-  await once(server, "listening");
-  url = "http://127.0.0.1:" + server.address().port;
-});
-after(async () => {
-  server?.close();
-  await browser?.close();
-});
-
-// Run in a page whose #app holds the given server HTML, with short node builders.
-async function run(t, html, work) {
-  const page = await browser.newPage();
-  const problems = [];
-  page.on("pageerror", e => problems.push(e.message));
-  page.on("console", message => message.type() === "warning" && problems.push(message.text()));
-  await page.route("**/blank", route => route.fulfill({
-    contentType: "text/html; charset=utf-8",
-    body: `<!doctype html><div id="app">${html}</div>
-<script type="module">
-import * as dom from "/host/dom.mjs";
-import { signal } from "/host/state.mjs";
-const some = value => ({ tag: "Some", value });
-const none = { tag: "None" };
-const node = extra => ({ tag: "", key: "", text: "", attrs: [], events: [], children: [], check: none, plugins: [], memo: none, ...extra });
-Object.assign(window, dom, {
-  signal, root: document.querySelector("#app"), calls: [],
-  text: value => node({ text: value }),
-  el: (tag, attrs = {}, children = [], { on = {}, check, plugins = {}, key = "" } = {}) => node({
-    tag, key, children, attrs: Object.entries(attrs), events: Object.entries(on),
-    plugins: Object.entries(plugins), check: check === undefined ? none : some(check),
-  }),
-  memo: (inputs, render, key = "") => node({ key, memo: some({ inputs, render }) }),
-});
-window.log = (...args) => calls.push(args.slice(0, 3).join(":"));
-</script>`,
-  }));
-  t.after(() => page.close());
-  await page.goto(url + "/blank");
-  await page.waitForFunction(() => window.log);
-  const result = await page.evaluate(work);
-  return { result, problems, page };
-}
+import { run } from "./support.mjs";
 
 test("hydrate keeps the server nodes, splits text and connects events", async t => {
   const html = "\n  <div class=\"a\"><p>回数 1</p><button>追加</button></div>\n";
