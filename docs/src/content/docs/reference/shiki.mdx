@@ -13,13 +13,15 @@ import Api from '~/Api.astro'
 
 ## 属性、操作、キー
 
-<Api names={["Node.attr", "Node.on", "Node.keyed"]} />
+<Api names={["Node.attr", "Node.on", "Node.keyed", "Node.checked", "Node.plugin"]} />
 
 どれも `Node` のメソッドです。元の値は変えずに、新しい `Node` を返します。
 
 - `attr`：属性を加えます。
 - `on`：[イベント](../../guide/events/)と操作名を結び付けます。`"submit.prevent"` のように書くと、ブラウザの既定の動作を止めます。
 - `keyed`：要素に[キー](../../guide/lists/)を付けます。
+- `checked`：[チェックボックスとラジオボタン](../../guide/events/#チェックボックスとラジオボタン)の選択を、状態と一致させます。
+- `plugin`：要素を [JavaScript の部品](../../guide/plugins/)に渡します。
 
 ## 一覧と条件
 
@@ -27,6 +29,12 @@ import Api from '~/Api.astro'
 
 - `keyed`：配列の各要素から、キーの付いた要素を作ります。
 - `when`：条件が成り立つときは要素を 1 つ含む配列を、成り立たないときは空の配列を返します。
+
+## 計算を省く
+
+<Api names={["memo", "Memo"]} />
+
+`inputs` が前回と同じなら、`render` を呼ばずに前の表示を使います。使い方と注意点は[速度の改善](../../guide/performance/)にあります。
 
 ## HTML を生成する
 
@@ -51,3 +59,6 @@ import Api from '~/Api.astro'
 | `attrs` | 属性の名前と値の組です。 |
 | `events` | イベントの種類と操作名の組です。 |
 | `children` | 子要素です。 |
+| `check` | `checked` に渡した値です。 |
+| `plugins` | 部品の名前と値の組です。 |
+| `memo` | `memo` で作った場合の、入力と関数です。 |

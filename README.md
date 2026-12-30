@@ -77,6 +77,10 @@ cp ../miyabi/host/*.mjs public/host/
 - `el(tag, children)` と `text(value)` で要素とテキストを作ります。動的な文字列はテキストノードとして描画します。タグ、属性名、URL にはアプリが管理する値を使います。
 - `.attr(name, value)` で属性を設定し、`.on("input", "search")` で操作名を指定します。`.on("submit.prevent", "add")` はブラウザの既定動作を止めます。ホストは操作名、入力値、最も近いキー、DOM イベントの順に引数を渡します。
 - `when(condition, child)` は条件に応じて 0 個または 1 個の要素を返します。`keyed(rows, key, render)` には同じ親の中で重複せず、並べ替えても変わらない空でない文字列をキーとして渡します。
+- `.checked(value)` はチェックボックスとラジオボタンの選択を状態と一致させます。アプリが変更を受け付けなければ、表示も元に戻ります。
+- `svg` とその中の要素も `el` で作れます。
+- `memo(inputs, render)` は、`inputs` の文字列が前回と同じなら計算と更新を省きます。[使い方と効果](https://ks250206.github.io/miyabi/guide/performance/)
+- `.plugin(name, value)` は、地図やグラフなどの JavaScript の部品に要素を渡します。[部品の書き方](https://ks250206.github.io/miyabi/guide/plugins/)
 
 ### 状態とライフサイクル
 
@@ -129,8 +133,8 @@ npm run build
 node --input-type=module -e 'import {loaded,server_view} from "./dist/booking.mjs"; console.log(server_view(loaded([])).value)'
 ```
 
-- テキストと二重引用符で囲む属性値は `std.html.escape` で処理します。キーや `.on` のイベントは HTML に出力しません。対話操作にはブラウザで `mount` します。
-- 一般的なレイアウト、リスト、表、フォーム要素、リンクに対応します。`textarea` の内容は `value` 属性で渡します。ブラウザの `mount` と同じ書き方です。
+- テキストと二重引用符で囲む属性値は `std.html.escape` で処理します。キーや `.on` のイベントは HTML に出力しません。ブラウザで `hydrate(root, view, dispatch)` を呼ぶと、生成した HTML の要素を保ったまま操作できるようにします。引き継ぐ前に入力された内容も残し、アプリに知らせます。
+- 一般的なレイアウト、リスト、表、フォーム要素、リンク、SVG の図形に対応します。`textarea` の内容は `value` 属性で渡します。ブラウザの `mount` と同じ書き方です。
 - `a` の `href` には、`/`、`#`、`?`、`./`、`../`、`https://`、`http://`、`mailto:`、`tel:` で始まる値を使えます。`javascript:` などはエラーにします。`page.html` のような相対パスは `./page.html` と書きます。この検査は HTML 生成だけで行います。`mount` に渡す URL はアプリで確認してください。
 - 未対応のタグ・属性、`href` 以外の URL、スタイル、イベント属性、属性名や兄弟キーの重複はエラーにします。使用できる名前は [実装](src/lib.shiki) にあります。タグの入れ子は HTML の規則に従ってください。
 - `render_to(node, initial, write)` は開始タグ、テキスト、終了タグを順番に渡し、コールバックの戻り値を次の状態に使います。[分割出力の例](tests/view.shiki) のとおり、失敗した時点で止まります。すでに渡した断片を取り消せないため、送信前に全体の成功を確認する場合は `render_html` を使います。HTTP 配信は呼び出し側が担当します。

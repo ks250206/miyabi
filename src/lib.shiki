@@ -7,10 +7,18 @@ pub struct Node {
   pub attrs: Array[(String, String)],
   pub events: Array[(String, String)],
   pub children: Array[Node],
+  pub check: Option[Bool],
+  pub plugins: Array[(String, String)],
+  pub memo: Option[Memo],
+}
+
+pub struct Memo {
+  pub inputs: Array[String],
+  pub render: fn() -> Node,
 }
 
 pub fn el(tag: String, children: Array[Node]) -> Node {
-  Node { tag, children, key: "", text: "", attrs: [], events: [] }
+  Node { tag, children, key: "", text: "", attrs: [], events: [], check: None, plugins: [], memo: None }
 }
 
 pub fn text(value: String) -> Node {
@@ -29,6 +37,21 @@ impl Node {
   pub fn keyed(self: Self, key: String) -> Node {
     Node { key, ..self }
   }
+
+  /// Keep a checkbox or radio button equal to the state, even after user input.
+  pub fn checked(self: Self, value: Bool) -> Node {
+    Node { check: Some(value), ..self }
+  }
+
+  /// Hand the element to a browser component registered with the host.
+  pub fn plugin(self: Self, name: String, value: String) -> Node {
+    Node { plugins: self.plugins.push((name, value)), ..self }
+  }
+}
+
+/// Render again only when an input changes. List every value that render uses.
+pub fn memo(inputs: Array[String], render: fn() -> Node) -> Node {
+  Node { memo: Some(Memo { inputs, render }), ..el("", []) }
 }
 
 /// Each sibling needs a unique, nonempty key that survives reordering.
@@ -42,8 +65,8 @@ pub fn when(condition: Bool, child: Node) -> Array[Node] {
   if condition { [child] } else { [] }
 }
 
-// Restrict output to ordinary HTML. Raw text elements, URL attributes other than
-// link targets, style, event attributes and foreign namespaces need their own
+// Restrict output to ordinary HTML and SVG shapes. Raw text elements, URL
+// attributes other than link targets, style and event attributes need their own
 // rendering policies.
 fn attribute(name: String) -> Bool {
   if ["id", "class", "title", "lang", "dir", "role", "hidden", "tabindex", "type", "name", "value", "for", "placeholder", "maxlength", "min", "max", "step", "disabled", "checked", "selected", "required", "readonly", "open", "autocomplete", "rows", "cols", "scope", "colspan", "rowspan", "popover", "popovertarget", "novalidate"].contains(name) {
@@ -71,9 +94,31 @@ fn link(href: String) -> Bool {
   false
 }
 
-fn emit[T](node: Node, selected: Option[String], depth: Int, state: T, write: fn(T, String) -> Result[T, String] effects { | e }) -> Result[T, String] effects { | e } {
+// Paints may refer to a gradient in the page, but not load another document.
+fn shape_attribute(name: String, value: String) -> Bool {
+  if !["viewBox", "preserveAspectRatio", "width", "height", "x", "y", "x1", "y1", "x2", "y2", "dx", "dy", "cx", "cy", "r", "rx", "ry", "d", "points", "transform", "fill", "fill-rule", "fill-opacity", "clip-rule", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "stroke-dashoffset", "stroke-opacity", "opacity", "text-anchor", "dominant-baseline", "font-size", "font-weight", "offset", "stop-color", "stop-opacity", "gradientUnits", "gradientTransform"].contains(name) {
+    return false
+  }
+  let parts = value.to_lower().split("url(")
+  !value.contains("\\") && (parts.len() == 1 || parts.len() == 2 && value.starts_with("url(#"))
+}
+
+fn shape(tag: String) -> Bool {
+  ["svg", "g", "path", "circle", "ellipse", "rect", "line", "polyline", "polygon", "text", "tspan", "title", "desc", "defs", "linearGradient", "radialGradient", "stop"].contains(tag)
+}
+
+fn emit[T](source: Node, selected: Option[String], drawing: Bool, depth: Int, state: T, write: fn(T, String) -> Result[T, String] effects { | e }) -> Result[T, String] effects { | e } {
   if depth > 256 {
     return Err("HTML nesting limit")
+  }
+  let node = match source.memo {
+    Some(memo) => {
+      if !source.attrs.is_empty() || !source.events.is_empty() || !source.plugins.is_empty() || source.check.is_some() {
+        return Err("set attributes inside the memo")
+      }
+      return emit((memo.render)(), selected, drawing, depth + 1, state, write)
+    },
+    None => source,
   }
   if node.tag.is_empty() {
     if !node.children.is_empty() || !node.attrs.is_empty() {
@@ -83,7 +128,11 @@ fn emit[T](node: Node, selected: Option[String], depth: Int, state: T, write: fn
   }
   let tag = node.tag
   let single = ["input", "br", "hr"].contains(tag)
-  if !single && !["div", "span", "main", "nav", "section", "article", "aside", "header", "footer", "p", "strong", "em", "small", "b", "i", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "form", "button", "label", "select", "option", "fieldset", "legend", "dialog", "time", "details", "summary", "a", "textarea", "progress", "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td"].contains(tag) {
+  let svg = drawing || tag == "svg"
+  if svg && !shape(tag) {
+    return Err("unsupported SVG element")
+  }
+  if !svg && !single && !["div", "span", "main", "nav", "section", "article", "aside", "header", "footer", "p", "strong", "em", "small", "b", "i", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "form", "button", "label", "select", "option", "fieldset", "legend", "dialog", "time", "details", "summary", "a", "textarea", "progress", "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td"].contains(tag) {
     return Err("unsupported HTML element")
   }
   if single && !node.children.is_empty() {
@@ -96,7 +145,7 @@ fn emit[T](node: Node, selected: Option[String], depth: Int, state: T, write: fn
   let mut names: Array[String] = []
   let mut value: Option[String] = None
   for (name, raw) in node.attrs {
-    let allowed = attribute(name) || tag == "a" && name == "href"
+    let allowed = attribute(name) || tag == "a" && name == "href" || svg && shape_attribute(name, raw)
     if !allowed || names.contains(name) {
       return Err("unsupported or duplicate HTML attribute")
     }
@@ -110,6 +159,10 @@ fn emit[T](node: Node, selected: Option[String], depth: Int, state: T, write: fn
     opening = opening + " " + name + "=\"" + html.escape(raw) + "\""
   }
   if tag == "option" && selected.is_some() && selected == value { opening = opening + " selected" }
+  if node.check.is_some() && (tag != "input" || names.contains("checked")) {
+    return Err("checked needs an input without a checked attribute")
+  }
+  if node.check == Some(true) { opening = opening + " checked" }
   let mut output = write(state, opening + ">")?
   if single {
     return Ok(output)
@@ -127,14 +180,14 @@ fn emit[T](node: Node, selected: Option[String], depth: Int, state: T, write: fn
       }
       keys = keys.insert(child.key, true)
     }
-    output = emit(child, if tag == "select" { value } else { None }, depth + 1, output, write)?
+    output = emit(child, if tag == "select" { value } else { None }, svg, depth + 1, output, write)?
   }
   write(output, "</" + tag + ">")
 }
 
 /// Output one fragment at a time. The sink decides how to buffer or deliver it.
 pub fn render_to[T](node: Node, state: T, write: fn(T, String) -> Result[T, String] effects { | e }) -> Result[T, String] effects { | e } {
-  emit(node, None, 0, state, write)
+  emit(node, None, false, 0, state, write)
 }
 
 pub fn render_html(node: Node) -> Result[String, String] {

@@ -37,6 +37,14 @@ let node = if busy { base.attr("disabled", "") } else { base }
 
 どちらかを必ず表示するときは、`if` の結果をそのまま子要素にします。
 
+## 図形とアイコン
+
+<Demo name="rating" />
+
+`svg` とその中の要素も、同じ `el` で作れます。`viewBox` のような属性名は、大文字と小文字をそのまま書きます。
+
+意味を持つ図には `role="img"` と `aria-label` を、飾りの図には `aria-hidden="true"` を付けます。
+
 ## 画面を関数に分ける
 
 `Node` は普通の値なので、画面の一部を関数に切り出せます。

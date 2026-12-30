@@ -1,0 +1,30 @@
+import miyabi.{Node, el, text}
+
+pub fn initial() -> Int { 3 }
+
+pub fn update(score: Int, action: String, _value: String, _key: String) -> Int {
+  match action {
+    "less" => if score > 0 { score - 1 } else { score },
+    "more" => if score < 5 { score + 1 } else { score },
+    _ => score,
+  }
+}
+
+fn star(filled: Bool) -> Node {
+  el("svg", [
+    el("path", []).attr("d", "M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.6 5.7 21.5l1.6-7.2L2 9.6 9 9z").attr("fill", if filled { "#df9465" } else { "none" }).attr("stroke", "#b4632f"),
+  ]).attr("viewBox", "0 0 24 24").attr("width", "32").attr("height", "32").attr("aria-hidden", "true")
+}
+
+pub fn view(score: Int) -> Node {
+  let mut stars: Array[Node] = []
+  for i in [0, 1, 2, 3, 4] { stars = stars.push(star(i < score)) }
+  el("div", [
+    el("div", stars).attr("class", "row"),
+    el("p", [text(score.to_string() + " / 5")]).attr("role", "status"),
+    el("div", [
+      el("button", [text("減らす")]).attr("type", "button").on("click", "less"),
+      el("button", [text("増やす")]).attr("type", "button").on("click", "more"),
+    ]).attr("class", "row"),
+  ])
+}

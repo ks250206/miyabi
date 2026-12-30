@@ -1,5 +1,6 @@
 import { signal, derived } from './generated/host/state.mjs'
-import { mount } from './generated/host/dom.mjs'
+import { hydrate } from './generated/host/dom.mjs'
+import { pad } from './pad.js'
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -29,13 +30,13 @@ async function start(root) {
   const log = root.parentElement.querySelector('.demo-log')
   const model = signal(demos[name + '_initial']())
   const changes = new MutationObserver(() => {})
-  mount(root, derived([model], demos[name + '_view']), (action, value, key) => {
+  hydrate(root, derived([model], demos[name + '_view']), (action, value, key) => {
     model.set(demos[name + '_update'](model.get(), action, value, key))
     // Rendering finishes after this callback returns.
     queueMicrotask(() => {
       log.textContent = `操作 ${action} / 値 ${JSON.stringify(value)}${key && ` / キー ${key}`} → 変更した DOM：${summarize(changes.takeRecords())}`
     })
-  })
+  }, { pad })
   changes.observe(root, { subtree: true, childList: true, characterData: true, attributes: true })
   root.dataset.ready = ''
 }

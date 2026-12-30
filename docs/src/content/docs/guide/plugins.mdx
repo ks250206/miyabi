@@ -1,0 +1,53 @@
+---
+title: JavaScript の部品を使う
+description: 地図、グラフ、エディターなど、ブラウザの部品を画面に組み込む
+---
+
+import { Code } from '@astrojs/starlight/components'
+import Demo from '~/Demo.astro'
+import pad from '../../../pad.js?raw'
+
+地図やグラフのように、自分で DOM や `canvas` を操作する部品は `.plugin` で組み込みます。
+
+<Demo name="signature" />
+
+白い枠の中に線を書けます。線の色は Shiki の状態が、書いた線は部品が持っています。
+
+## 要素を部品に渡す
+
+```shiki
+el("div", []).attr("class", "pad").plugin("pad", m.color)
+```
+
+1 つ目は部品の名前、2 つ目は部品に渡す値です。値は文字列なので、複数の値を渡すときは JSON などにまとめます。
+
+部品に渡す要素の中身は、空にしておきます。Miyabi は、部品が追加した要素に触れません。
+
+## 部品を書く
+
+<Code code={pad.trimEnd()} lang="js" title="pad.js" />
+
+部品は、次の引数を受け取る関数です。
+
+| 引数 | 内容 |
+| --- | --- |
+| `node` | 渡された要素です。ページに追加した後に呼ぶので、大きさを測れます。 |
+| `value` | `.plugin` に渡した値です。 |
+| `send` | アプリに操作を送る関数です。`send(action, value)` と呼びます。 |
+
+戻り値には、必要なものだけを入れます。
+
+- `update(value)`：渡す値が変わったときに呼びます。
+- `destroy()`：要素を取り除く前に呼びます。タイマーや、`window` に登録したイベントを解除します。
+
+## 名前と結び付ける
+
+`mount` か `hydrate` の最後の引数に渡します。
+
+```js
+import { pad } from "./pad.js";
+
+mount(root, screen, dispatch, { pad });
+```
+
+登録していない名前を使うと、エラーになります。
