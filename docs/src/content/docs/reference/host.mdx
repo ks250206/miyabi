@@ -1,0 +1,47 @@
+---
+title: JavaScript の API
+description: ブラウザ側で使う host/dom.mjs と host/state.mjs
+---
+
+`host` フォルダーの 2 つのファイルを、アプリから配信します。ほかのライブラリには依存しません。
+
+## host/dom.mjs
+
+### `mount(root, view, dispatch)`
+
+`view` の内容を `root` の中に表示し、変更のたびに更新します。
+
+| 引数 | 内容 |
+| --- | --- |
+| `root` | 表示先の要素です。元の内容は取り除きます。 |
+| `view` | `Node` を返す `signal` か `derived` です。 |
+| `dispatch` | `(action, value, key, event)` を受け取る関数です。引数の意味は[操作を受け取る](../../guide/events/)にあります。 |
+
+画面を片付ける関数を返します。
+
+## host/state.mjs
+
+### `signal(value)`
+
+読み書きできる値を作ります。
+
+| メソッド | 動作 |
+| --- | --- |
+| `get()` | 現在の値を返します。 |
+| `set(next)` | 値を置き換えます。同じ値なら何もしません。 |
+| `subscribe(listener)` | 変更時に `listener(next, old)` を呼びます。解除する関数を返します。 |
+
+### `derived(sources, compute)`
+
+`sources` の値を順に `compute` へ渡し、結果を持ちます。`get()` と `subscribe(listener)` を使えます。
+
+### `batch(work)`
+
+`work` を実行し、その間の変更を最後にまとめて通知します。`work` の戻り値を返します。
+
+## 更新の決まり
+
+- 同じ位置にあり、タグとキーが一致する要素を使い回します。キーがある要素は、位置が変わっても使い回します。
+- 前回と異なる属性と文字だけを書き換えます。
+- 編集中の入力欄は、`value` 属性に渡す値が前回と同じなら書き換えません。
+- フォーカスのある要素は動かさず、周りの要素を移動します。

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+src/generated/
+public/booking/
+public/booking.png
+demos/src/lib.shiki
+demos/src/built/

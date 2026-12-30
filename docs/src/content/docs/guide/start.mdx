@@ -1,0 +1,100 @@
+---
+title: 最初の画面
+description: Miyabi を取得し、押した回数を数えるボタンをブラウザに表示する
+---
+
+import Demo from '~/Demo.astro'
+
+押した回数を数えるボタンを表示するまでの手順です。
+
+<Demo name="counter" code={false} />
+
+[Shiki CLI 0.14.1](https://github.com/ks250206/shiki-lang/releases/tag/v0.14.1)、Git、Bash と、確認用の HTTP サーバーを動かす Node.js を使います。
+
+:::note
+このガイドは `main` ブランチの内容です。v0.1.0 の `render_html` は、表、`textarea`、リンクなどに対応していません。
+:::
+
+## 1. アプリを作る
+
+作業用のフォルダーで Miyabi を取得し、隣に `counter` というアプリを作ります。
+
+```sh
+git clone https://github.com/ks250206/miyabi.git
+mkdir -p counter/src counter/public/host
+cd counter
+cat > shiki.toml <<'TOML'
+[package]
+name = "counter"
+version = "0.1.0"
+edition = "2026"
+TOML
+echo '// 画面の定義' > src/lib.shiki
+shiki add miyabi --path ../miyabi
+```
+
+`src/lib.shiki` を次の内容に置き換えます。
+
+```shiki title="src/lib.shiki"
+import miyabi.{Node, el, text}
+
+pub fn initial() -> Int { 0 }
+
+pub fn update(count: Int, action: String) -> Int {
+  if action == "increment" { count + 1 } else { count }
+}
+
+pub fn view(count: Int) -> Node {
+  el("button", [text("回数 " + count.to_string())]).attr("type", "button").on("click", "increment")
+}
+```
+
+- `view` は、状態から画面を組み立てます。
+- `.on("click", "increment")` は、クリックしたときに渡す操作名です。
+- `update` は、届いた操作から次の状態を作ります。
+
+## 2. ブラウザにつなぐ
+
+`public/index.html` に保存します。
+
+```html title="public/index.html"
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>回数</title>
+<div id="counter"></div>
+<script type="module">
+  import { initial, update, view } from "./counter.mjs";
+  import { signal, derived } from "./host/state.mjs";
+  import { mount } from "./host/dom.mjs";
+
+  const count = signal(initial());
+  const screen = derived([count], view);
+  mount(document.querySelector("#counter"), screen, action => {
+    count.set(update(count.get(), action));
+  });
+</script>
+</html>
+```
+
+`signal` が現在の状態を持ちます。`derived` は状態が変わるたびに `view` を呼び、`mount` がその結果を画面に反映します。
+
+## 3. 表示する
+
+Shiki のコードを JavaScript に変換し、ブラウザ用のファイルを並べます。
+
+```sh
+shiki build src/lib.shiki --target js -o public/counter.mjs
+cp ../miyabi/host/*.mjs public/host/
+npx --yes serve public
+```
+
+表示された URL を開き、ボタンを押すと回数が増えます。`file://` では JavaScript のモジュールを読み込めないため、HTTP で配信してください。
+
+Shiki のコードを変更したら、`shiki build` を実行し直してページを再読み込みします。
+
+## 変わった部分だけを更新する
+
+このガイドの実演は、操作のたびに変更した DOM を下の行に数え、その場所を光らせます。上のボタンを押すと「文字 1」と表示されます。ボタンを作り直さず、中の文字だけを書き換えているためです。
+
+次は[画面の定義](../view/)に進みます。

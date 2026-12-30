@@ -1,0 +1,67 @@
+---
+title: データの読み込み
+description: 読み込み中、失敗、再試行を画面に表示する
+---
+
+通信は JavaScript 側で行い、結果を Shiki の状態に変換します。Shiki の `view` は、状態に応じた画面を返すだけです。
+
+ここでは[予約サンプル](../../booking/)の作りを説明します。
+
+## 段階を状態に入れる
+
+```shiki
+pub fn loaded(rows: Array[Booking]) -> Model { Model { bookings: rows, phase: "ready", ..initial() } }
+
+pub fn failed() -> Model { Model { phase: "failed", ..initial() } }
+```
+
+`initial()` の `phase` は `"loading"` です。
+
+`view` の先頭で、段階ごとに画面を分けます。読み込み中は `role="status"`、失敗は `role="alert"` を付けると、読み上げソフトにも伝わります。
+
+```shiki
+if m.phase == "loading" {
+  return el("p", [text("予約を読み込み中…")]).attr("role", "status")
+}
+if m.phase == "failed" {
+  return el("div", [
+    text("予約を読み込めませんでした"),
+    el("button", [text("再試行")]).on("click", "retry"),
+  ]).attr("role", "alert")
+}
+```
+
+## 読み込んで状態を置き換える
+
+```js
+const model = signal(initial());
+const controller = new AbortController();
+
+async function load() {
+  model.set(initial());
+  try {
+    const response = await fetch("./bookings.json", { signal: controller.signal });
+    if (!response.ok) throw new Error(response.statusText);
+    model.set(loaded(await response.json()));
+  } catch {
+    if (!controller.signal.aborted) model.set(failed());
+  }
+}
+
+const destroy = mount(root, derived([model], view), (action, value, key) => {
+  if (action === "retry") return load();
+  model.set(update(model.get(), action, value, key));
+});
+load();
+```
+
+- 「再試行」は通信を伴うため、`update` に渡さず JavaScript で処理します。
+- 画面を片付けるときは、`destroy()` の前に `controller.abort()` を呼びます。届いた応答で、終わった画面を更新しないためです。
+
+## Shiki に渡す値の形
+
+構造体はフィールド名が同じオブジェクト、配列は配列、文字列は文字列として渡せます。Shiki の `Int` には、整数の `number` か `BigInt` を渡せます。JSON の数値はそのまま渡せますが、`9.5` のような小数はエラーになります。
+
+Shiki から返る `Int` は、いつも `BigInt` です。JavaScript で計算するときは `Number(value)` で変換します。
+
+全体のコードは、[画面の定義](https://github.com/ks250206/miyabi/blob/main/examples/booking/src/lib.shiki)と[起動処理](https://github.com/ks250206/miyabi/blob/main/examples/booking/web/app.mjs)にあります。

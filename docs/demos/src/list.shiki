@@ -1,0 +1,32 @@
+import miyabi.{Node, el, text, keyed}
+
+pub struct Task {
+  pub id: String,
+  pub title: String,
+}
+
+pub fn initial() -> Array[Task] {
+  [Task { id: "t1", title: "資料を送る" }, Task { id: "t2", title: "会議室を予約する" }, Task { id: "t3", title: "議事録をまとめる" }]
+}
+
+pub fn update(tasks: Array[Task], action: String, value: String, key: String) -> Array[Task] {
+  match action {
+    "reverse" => tasks.iter().rev().collect(),
+    "rename" => tasks.iter().map(fn(t: Task) { if t.id == key { Task { title: value, ..t } } else { t } }).collect(),
+    "remove" => tasks.iter().filter(fn(t: Task) { t.id != key }).collect(),
+    _ => tasks,
+  }
+}
+
+fn row(t: Task) -> Node {
+  el("li", [
+    el("input", []).attr("aria-label", "作業名").attr("value", t.title).on("change", "rename"),
+    el("button", [text("削除")]).attr("type", "button").attr("aria-label", t.title + "を削除").on("click", "remove"),
+  ])
+}
+
+pub fn view(tasks: Array[Task]) -> Node {
+  // Keep the focus in the field while the pointer presses the button.
+  let reverse = el("button", [text("逆順にする")]).attr("type", "button").on("mousedown.prevent", "").on("click", "reverse")
+  el("div", [reverse, el("ul", keyed(tasks, fn(t: Task) { t.id }, row))])
+}

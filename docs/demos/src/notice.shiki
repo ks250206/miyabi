@@ -1,0 +1,14 @@
+import miyabi.{Node, el, text, when}
+
+pub fn initial() -> Bool { false }
+
+pub fn update(open: Bool, action: String, _value: String, _key: String) -> Bool {
+  if action == "toggle" { !open } else { open }
+}
+
+pub fn view(open: Bool) -> Node {
+  let label = if open { "閉じる" } else { "持ち物を見る" }
+  let toggle = el("button", [text(label)]).attr("type", "button").attr("aria-expanded", open.to_string()).on("click", "toggle")
+  let detail = el("p", [text("社員証と、発表に使うパソコン")]).attr("class", "note")
+  el("div", [toggle].concat(when(open, detail)))
+}
