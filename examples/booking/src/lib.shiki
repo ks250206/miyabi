@@ -1,4 +1,4 @@
-import miyabi.{Node, el, text, when, keyed}
+import miyabi.{Node, el, text, when, keyed, render_html}
 
 pub struct Booking {
   pub id: String,
@@ -155,4 +155,9 @@ pub fn view(m: Model) -> Node {
     return el("div", [text("予約を読み込めませんでした"), el("button", [text("再試行")]).on("click", "retry")]).attr("role", "alert")
   }
   el("div", [schedule(m), form(m)]).attr("class", "layout")
+}
+
+/// Render the same Shiki view on a host without a DOM.
+pub fn server_view(m: Model) -> Result[String, String] {
+  render_html(view(m))
 }

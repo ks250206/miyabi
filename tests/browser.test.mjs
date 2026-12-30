@@ -112,3 +112,37 @@ test("remount releases previous subscriptions and listeners", async t => {
   });
   assert.deepEqual(events, [["sort"], 0]);
 });
+
+test("Shiki HTML and DOM rendering agree for lists, nested fields and branches", async t => {
+  const { initial, failed, loaded, server_view, update } = await import("../dist/booking.mjs");
+  const ready = loaded([
+    { id: "x", room: "桜", title: 'A & "<morning>"', hour: 9 },
+    { id: "y", room: "藤", title: "設計", hour: 12 },
+  ]);
+  const page = await open(t);
+  await page.goto(url);
+  const states = [initial(), failed(), loaded([]), ready, update(ready, "sort", "", "")];
+  for (const model of states) {
+    const html = server_view(model);
+    assert.equal(html.tag, "Ok", html.value);
+    const matches = await page.evaluate(async ({ model, html }) => {
+      const { mount } = await import("./host/dom.mjs");
+      const { signal } = await import("./host/state.mjs");
+      const { view } = await import("./booking.mjs");
+      const root = document.createElement("div");
+      const destroy = mount(root, signal(view(model)), () => {});
+      const parsed = document.createElement("div");
+      parsed.innerHTML = html;
+      // selected is serialized by SSR and is a live property in the browser.
+      function snapshot(node) {
+        if (node.nodeType === 3) return node.data;
+        const attrs = Array.from(node.attributes, a => [a.name, a.value]).filter(([k]) => k !== "selected");
+        return [node.localName, attrs, node.value, Array.from(node.childNodes, snapshot)];
+      }
+      const pair = [snapshot(parsed), snapshot(root)];
+      destroy();
+      return pair;
+    }, { model, html: html.value });
+    assert.deepEqual(matches[0], matches[1]);
+  }
+});

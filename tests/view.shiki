@@ -1,3 +1,4 @@
+import miyabi
 import miyabi.{text, el, keyed, when}
 
 @test fn node_builder_preserves_original() {
@@ -20,4 +21,24 @@ import miyabi.{text, el, keyed, when}
   let node = text("empty")
   assert when(false, node).is_empty()
   assert when(true, node)[0].text == "empty"
+}
+
+@test fn html_contexts_and_events() {
+  let input = el("input", []).attr("value", "\"<&>'").on("input", "change")
+  let node = el("div", [text("<b>A&B</b>"), input.keyed("internal")])
+  assert miyabi.render_html(node).unwrap() == "<div>&lt;b&gt;A&amp;B&lt;/b&gt;<input value=\"&quot;&lt;&amp;&gt;&#39;\"></div>"
+  for bad in [el("script", []), el("div>", []), el("br", [text("x")]), input.attr("onclick", "bad"), input.attr("data-a b", "x"), input.attr("value", "x"), el("div", [input.keyed("a"), input.keyed("a")])] {
+    assert miyabi.render_html(bad).is_err()
+  }
+}
+
+@test fn chunks_and_sink_failure() {
+  let node = el("p", [text("Hello")])
+  let start: Array[String] = []
+  let parts = miyabi.render_to(node, start, fn(items: Array[String], item: String) { Ok(items.push(item)) })
+  assert parts.unwrap() == ["<p>", "Hello", "</p>"]
+  let failure = miyabi.render_to(node, 0, fn(n: Int, item: String) {
+    if item == "Hello" { Err("closed") } else { Ok(n + 1) }
+  })
+  assert failure == Err("closed")
 }

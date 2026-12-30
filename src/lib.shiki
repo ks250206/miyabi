@@ -1,3 +1,5 @@
+import std.html
+
 pub struct Node {
   pub tag: String,
   pub key: String,
@@ -38,4 +40,80 @@ pub fn keyed[T](rows: Array[T], key: fn(T) -> String, render: fn(T) -> Node) -> 
 
 pub fn when(condition: Bool, child: Node) -> Array[Node] {
   if condition { [child] } else { [] }
+}
+
+// Restrict output to ordinary HTML. Raw text elements, URL attributes, style,
+// event attributes and foreign namespaces need their own rendering policies.
+fn attribute(name: String) -> Bool {
+  if ["id", "class", "title", "lang", "dir", "role", "hidden", "tabindex", "type", "name", "value", "for", "placeholder", "maxlength", "min", "max", "step", "disabled", "checked", "selected", "required", "readonly", "open", "autocomplete"].contains(name) {
+    return true
+  }
+  if !(name.starts_with("aria-") || name.starts_with("data-")) || name.len() < 6 {
+    return false
+  }
+  for c in name.chars() {
+    if !(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '-' {
+      return false
+    }
+  }
+  true
+}
+
+fn emit[T](node: Node, selected: Option[String], depth: Int, state: T, write: fn(T, String) -> Result[T, String] effects { | e }) -> Result[T, String] effects { | e } {
+  if depth > 256 {
+    return Err("HTML nesting limit")
+  }
+  if node.tag.is_empty() {
+    if !node.children.is_empty() || !node.attrs.is_empty() {
+      return Err("invalid text node")
+    }
+    return write(state, html.escape(node.text))
+  }
+  let tag = node.tag
+  let single = ["input", "br", "hr"].contains(tag)
+  if !single && !["div", "span", "main", "nav", "section", "article", "aside", "header", "footer", "p", "strong", "em", "small", "b", "i", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "form", "button", "label", "select", "option", "fieldset", "legend", "dialog", "time", "details", "summary"].contains(tag) {
+    return Err("unsupported HTML element")
+  }
+  if single && !node.children.is_empty() {
+    return Err("void element has children")
+  }
+  let mut opening = "<" + tag
+  let mut names: Array[String] = []
+  let mut value: Option[String] = None
+  for (name, raw) in node.attrs {
+    if !attribute(name) || names.contains(name) {
+      return Err("unsupported or duplicate HTML attribute")
+    }
+    names = names.push(name)
+    if name == "value" { value = Some(raw) }
+    if tag == "option" && selected.is_some() && name == "selected" { continue }
+    opening = opening + " " + name + "=\"" + html.escape(raw) + "\""
+  }
+  if tag == "option" && selected.is_some() && selected == value { opening = opening + " selected" }
+  let mut output = write(state, opening + ">")?
+  if single {
+    return Ok(output)
+  }
+  let mut keys: Map[String, Bool] = Map.new()
+  for child in node.children {
+    if !child.key.is_empty() {
+      if keys.get(child.key).is_some() {
+        return Err("duplicate sibling key")
+      }
+      keys = keys.insert(child.key, true)
+    }
+    output = emit(child, if tag == "select" { value } else { None }, depth + 1, output, write)?
+  }
+  write(output, "</" + tag + ">")
+}
+
+/// Output one fragment at a time. The sink decides how to buffer or deliver it.
+pub fn render_to[T](node: Node, state: T, write: fn(T, String) -> Result[T, String] effects { | e }) -> Result[T, String] effects { | e } {
+  emit(node, None, 0, state, write)
+}
+
+pub fn render_html(node: Node) -> Result[String, String] {
+  let empty: Array[String] = []
+  let chunks = render_to(node, empty, fn(items: Array[String], part: String) { Ok(items.push(part)) })?
+  Ok(chunks.join(""))
 }
