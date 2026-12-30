@@ -16,7 +16,7 @@ mount(root, screen, (action, value, key, event) => {
 | 引数 | 内容 |
 | --- | --- |
 | `action` | `.on` に書いた操作名 |
-| `value` | イベントを付けた要素の `value`。ない要素では空文字 |
+| `value` | イベントを付けた要素の `value`。文字列の `value` がない要素では空文字 |
 | `key` | 最も近い[キー](../lists/)。ない場合は空文字 |
 | `event` | ブラウザのイベント |
 
@@ -34,15 +34,15 @@ mount(root, screen, (action, value, key, event) => {
 
 予約すると `title` を空に戻し、入力欄も空になります。
 
-## チェックボックスの値
+## チェックボックスとラジオボタン
 
-チェックボックスの `value` は、選択しても変わりません。`event` から `checked` を読みます。
+<Demo name="agreement" />
 
-```js
-mount(root, screen, (action, value, key, event) => {
-  const input = action === "agree" ? String(event.currentTarget.checked) : value;
-  model.set(update(model.get(), action, input, key));
-});
-```
+`.checked` に状態の値を渡します。「回答を固定する」を選んでから「規約に同意する」を押すと、アプリが変更を受け付けないため、表示も元に戻ります。
 
-`checked` 属性は、最初の表示だけを決めます。利用者が操作した後に、アプリから選択を戻すことはできません。戻す必要があるときは、[Iroha のチェックボックス](https://ks250206.github.io/iroha/components/checkbox/)を使うか、描画の後に `checked` を設定します。
+`value` には次の値が届きます。
+
+- `value` 属性がないチェックボックス：`"true"` か `"false"`
+- `value` 属性があるチェックボックス、ラジオボタン：`value` 属性の値
+
+`.checked` の代わりに `.attr("checked", "")` を使うと、最初の表示だけを決めます。利用者が操作した後の状態は、ブラウザが持ちます。

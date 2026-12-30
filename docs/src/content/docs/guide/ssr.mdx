@@ -19,17 +19,34 @@ pub fn server_view(m: Model) -> Result[String, String] {
 
 ## ブラウザで引き継ぐ
 
-HTML だけでは、操作は届きません。同じ要素に `mount` すると、生成済みの内容を置き換えて、操作できる画面にします。
+HTML だけでは、操作は届きません。同じ状態から作った画面を `hydrate` に渡すと、表示中の要素をそのまま使い、操作を受け取れるようにします。
+
+```js
+import { hydrate } from "./host/dom.mjs";
+
+const model = signal(savedModel);
+const destroy = hydrate(root, derived([model], view), dispatch);
+```
+
+`savedModel` は、サーバーが HTML の生成に使った状態です。JSON としてページに埋め込むなどの方法で、ブラウザに渡します。
+
+- **画面が違う場合**：違う部分だけを作り直し、コンソールに警告を 1 回出します。現在時刻や乱数を `view` の中で使うと起こります。
+- **読み込み中の入力**：スクリプトが動く前に利用者が入力した内容を残します。引き継いだ直後に `input` と `change` を発生させ、アプリに知らせます。
+
+`mount` は、元の内容を消して最初から作ります。HTML を生成していない画面では `mount` を使います。
 
 ## 出力できる範囲
 
 安全に出力できると確認できたものだけを出力し、それ以外はエラーにします。
 
-- **要素**：見出し、段落、一覧、表、フォーム、`dialog`、`details`、リンクなどの一般的な要素に対応します。`script`、`style`、`img`、SVG は出力できません。
+- **要素**：見出し、段落、一覧、表、フォーム、`dialog`、`details`、リンクなどの一般的な要素に対応します。`script`、`style`、`img` は出力できません。
+- **SVG**：`path`、`circle`、`g`、グラデーションなどの図形に対応します。`use`、`image`、アニメーションは出力できません。
 - **属性**：`id`、`class`、`role`、`aria-*`、`data-*` と、フォームや表の一般的な属性に対応します。`style` と `onclick` などは出力できません。
 - **テキストと属性の値**：記号をエスケープします。
 - **`textarea`**：`value` 属性の値を内容として出力します。
 - **リンク**：`href` は `a` だけに使えます。`/`、`#`、`?`、`./`、`../`、`https://`、`http://`、`mailto:`、`tel:` で始まる値を出力し、`javascript:` などはエラーにします。`page.html` は `./page.html` と書きます。
+
+`.checked` は `checked` 属性として出力します。`.plugin` の内容は出力せず、空の要素だけを残します。
 
 同じ要素の属性の重複と、同じ親の中でのキーの重複もエラーです。すべての名前は[ソースコード](https://github.com/ks250206/miyabi/blob/main/src/lib.shiki)にあります。
 

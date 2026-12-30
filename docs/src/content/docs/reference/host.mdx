@@ -7,7 +7,7 @@ description: ブラウザ側で使う host/dom.mjs と host/state.mjs
 
 ## host/dom.mjs
 
-### `mount(root, view, dispatch)`
+### `mount(root, view, dispatch, plugins)`
 
 `view` の内容を `root` の中に表示し、変更のたびに更新します。
 
@@ -16,8 +16,13 @@ description: ブラウザ側で使う host/dom.mjs と host/state.mjs
 | `root` | 表示先の要素です。元の内容は取り除きます。 |
 | `view` | `Node` を返す `signal` か `derived` です。 |
 | `dispatch` | `(action, value, key, event)` を受け取る関数です。引数の意味は[操作を受け取る](../../guide/events/)にあります。 |
+| `plugins` | [JavaScript の部品](../../guide/plugins/)の名前と関数です。省略できます。 |
 
 画面を片付ける関数を返します。
+
+### `hydrate(root, view, dispatch, plugins)`
+
+`render_html` で生成した HTML を引き継ぎます。引数と戻り値は `mount` と同じです。動作は[サーバー側での HTML 生成](../../guide/ssr/#ブラウザで引き継ぐ)にあります。
 
 ## host/state.mjs
 

@@ -6,7 +6,7 @@ interface Props { name: string; code?: boolean }
 const { name, code = true } = Astro.props
 const sources = import.meta.glob<string>('../demos/src/*.shiki', { query: '?raw', import: 'default' })
 const source = await sources[`../demos/src/${name}.shiki`]()
-// Show the Shiki view before the scripts load. The browser host then takes over.
+// Show the Shiki view before the scripts load. The browser then takes over this HTML.
 const first = demos.html(demos[name + '_view'](demos[name + '_initial']()))
 if (typeof first.value !== 'string') throw new Error(`${name}: ${JSON.stringify(first)}`)
 ---

@@ -36,6 +36,7 @@ async function open(path, options) {
   page.setDefaultTimeout(10000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => message.text().startsWith("Miyabi:") && errors.push(message.text()));
   page.on("response", response => { if (response.status() >= 400) errors.push(response.url()); });
   await page.goto(origin + path);
   return { page, errors };
@@ -70,7 +71,7 @@ for (const colorScheme of ["light", "dark"]) {
     };
     await Promise.all([work(), work(), work(), work()]);
     assert.deepEqual(found, []);
-    assert.ok(demos > 6);
+    assert.ok(demos > 9);
   });
 }
 
@@ -96,6 +97,32 @@ test("demos report the DOM work", async () => {
   await list.root.getByRole("button", { name: "会議室を予約するを削除" }).click();
   assert.match(await list.log(), /操作 remove \/ 値 "" \/ キー t2 /);
   assert.equal(await list.root.getByRole("listitem").count(), 2);
+});
+
+test("demos keep refused boxes, draw stars and connect the drawing area", async () => {
+  const agreement = await demo("guide/events/", "agreement");
+  const [agree, lock] = await agreement.root.getByRole("checkbox").all();
+  await agree.click();
+  await agreement.root.getByText("同意しています").waitFor();
+  await lock.click();
+  await agree.click();
+  assert.equal(await agree.isChecked(), true);
+  const rating = await demo("guide/view/", "rating");
+  const filled = () => rating.root.locator('path[fill="#df9465"]').count();
+  assert.equal(await filled(), 3);
+  await rating.root.getByRole("button", { name: "増やす" }).click();
+  assert.equal(await filled(), 4);
+  assert.ok((await rating.root.locator("path").first().boundingBox()).width > 20);
+  const signature = await demo("guide/plugins/", "signature");
+  await signature.root.getByLabel("線の色").fill("#ff0000");
+  const box = await signature.root.locator("canvas").boundingBox();
+  await signature.page.mouse.move(box.x + 20, box.y + 20);
+  await signature.page.mouse.down();
+  await signature.page.mouse.move(box.x + 80, box.y + 20, { steps: 4 });
+  await signature.page.mouse.up();
+  await signature.root.getByText("書いた線：1本").waitFor();
+  const pixel = await signature.root.locator("canvas").evaluate(el => [...el.getContext("2d").getImageData(50, 20, 1, 1).data]);
+  assert.deepEqual(pixel, [255, 0, 0, 255]);
 });
 
 test("demos show without scripts, and the booking sample works at the published path", async () => {

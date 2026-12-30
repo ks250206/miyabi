@@ -1,0 +1,26 @@
+import miyabi.{Node, el, text, when}
+
+pub struct Model {
+  pub agreed: Bool = false,
+  pub locked: Bool = false,
+}
+
+pub fn initial() -> Model { Model { .. } }
+
+pub fn update(m: Model, action: String, value: String, _key: String) -> Model {
+  match action {
+    "agree" => if m.locked { m } else { Model { agreed: value == "true", ..m } },
+    "lock" => Model { locked: value == "true", ..m },
+    _ => m,
+  }
+}
+
+fn box(label: String, on: Bool, action: String) -> Node {
+  el("label", [el("input", []).attr("type", "checkbox").checked(on).on("change", action), text(label)]).attr("class", "check")
+}
+
+pub fn view(m: Model) -> Node {
+  let state = el("p", [text(if m.agreed { "同意しています" } else { "同意していません" })])
+  let note = el("p", [text("固定中は変更できません")]).attr("class", "note")
+  el("div", [box("規約に同意する", m.agreed, "agree"), box("回答を固定する", m.locked, "lock"), state].concat(when(m.locked, note)))
+}

@@ -1,0 +1,25 @@
+import miyabi.{Node, el, text}
+
+pub struct Model {
+  pub color: String = "#16695c",
+  pub strokes: String = "0",
+}
+
+pub fn initial() -> Model { Model { .. } }
+
+pub fn update(m: Model, action: String, value: String, _key: String) -> Model {
+  match action {
+    "color" => Model { color: value, ..m },
+    "drawn" => Model { strokes: value, ..m },
+    _ => m,
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  let color = el("input", []).attr("type", "color").attr("value", m.color).on("input", "color")
+  el("div", [
+    el("label", [text("線の色"), color]),
+    el("div", []).attr("class", "pad").plugin("pad", m.color),
+    el("p", [text("書いた線：" + m.strokes + "本")]).attr("role", "status"),
+  ])
+}

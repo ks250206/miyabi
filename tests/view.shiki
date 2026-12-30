@@ -1,5 +1,5 @@
 import miyabi
-import miyabi.{text, el, keyed, when}
+import miyabi.{text, el, keyed, memo, when}
 
 @test fn node_builder_preserves_original() {
   let base = el("button", [text("保存")])
@@ -72,4 +72,40 @@ import miyabi.{text, el, keyed, when}
     if item == "Hello" { Err("closed") } else { Ok(n + 1) }
   })
   assert failure == Err("closed")
+}
+
+@test fn memo_renders_its_content_and_keeps_the_key() {
+  let row = memo(["a"], fn() { el("li", [text("a")]) }).keyed("a")
+  assert row.key == "a"
+  assert miyabi.render_html(el("ul", [row])).unwrap() == "<ul><li>a</li></ul>"
+  assert miyabi.render_html(memo([], fn() { row })).unwrap() == "<li>a</li>"
+  assert miyabi.render_html(el("ul", [row, row])).is_err()
+  assert miyabi.render_html(row.attr("class", "x")).is_err()
+  let options = el("select", [memo(["b"], fn() { el("option", [text("B")]).attr("value", "b") })]).attr("value", "b")
+  assert miyabi.render_html(options).unwrap() == "<select value=\"b\"><option value=\"b\" selected>B</option></select>"
+}
+
+@test fn checked_state_and_plugins() {
+  let box = el("input", []).attr("type", "checkbox")
+  assert miyabi.render_html(box.checked(true)).unwrap() == "<input type=\"checkbox\" checked>"
+  assert miyabi.render_html(box.checked(false)).unwrap() == "<input type=\"checkbox\">"
+  assert miyabi.render_html(box.attr("checked", "").checked(true)).is_err()
+  assert miyabi.render_html(el("div", []).checked(true)).is_err()
+  let map = el("div", []).plugin("map", "35,139")
+  assert map.plugins == [("map", "35,139")]
+  assert miyabi.render_html(map).unwrap() == "<div></div>"
+}
+
+@test fn svg_shapes() {
+  let line = el("path", []).attr("d", "M0 0h9").attr("stroke", "url(#sky)").attr("stroke-width", "2")
+  let icon = el("svg", [el("title", [text("A&B")]), line]).attr("viewBox", "0 0 9 9").attr("role", "img")
+  assert miyabi.render_html(icon).unwrap() == "<svg viewBox=\"0 0 9 9\" role=\"img\"><title>A&amp;B</title><path d=\"M0 0h9\" stroke=\"url(#sky)\" stroke-width=\"2\"></path></svg>"
+  for tag in ["script", "style", "foreignObject", "image", "use", "a", "animate", "div"] {
+    assert miyabi.render_html(el("svg", [el(tag, [])])).is_err()
+  }
+  for paint in ["url(https://example.com/a#b)", "URL(//example.com)", " url(#a)", "url(#a) url(//b)", "u\\72l(//b)"] {
+    assert miyabi.render_html(el("svg", [el("path", []).attr("fill", paint)])).is_err()
+  }
+  assert miyabi.render_html(line).is_err()
+  assert miyabi.render_html(el("div", []).attr("fill", "red")).is_err()
 }

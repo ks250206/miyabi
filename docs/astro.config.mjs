@@ -18,7 +18,7 @@ export default defineConfig({
       expressiveCode: { shiki: { langs: [shiki] } },
       sidebar: [
         { label: 'はじめに', items: ['guide/start', 'guide/view', 'guide/events', 'guide/lists', 'guide/state'] },
-        { label: 'アプリを作る', items: ['guide/data', 'guide/test', 'guide/ssr'] },
+        { label: 'アプリを作る', items: ['guide/data', 'guide/test', 'guide/ssr', 'guide/plugins', 'guide/performance'] },
         { label: 'リファレンス', items: ['reference/shiki', 'reference/host', { label: '予約サンプル', link: '/booking/' }] },
       ],
     }),
