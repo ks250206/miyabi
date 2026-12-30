@@ -42,10 +42,11 @@ pub fn when(condition: Bool, child: Node) -> Array[Node] {
   if condition { [child] } else { [] }
 }
 
-// Restrict output to ordinary HTML. Raw text elements, URL attributes, style,
-// event attributes and foreign namespaces need their own rendering policies.
+// Restrict output to ordinary HTML. Raw text elements, URL attributes other than
+// link targets, style, event attributes and foreign namespaces need their own
+// rendering policies.
 fn attribute(name: String) -> Bool {
-  if ["id", "class", "title", "lang", "dir", "role", "hidden", "tabindex", "type", "name", "value", "for", "placeholder", "maxlength", "min", "max", "step", "disabled", "checked", "selected", "required", "readonly", "open", "autocomplete"].contains(name) {
+  if ["id", "class", "title", "lang", "dir", "role", "hidden", "tabindex", "type", "name", "value", "for", "placeholder", "maxlength", "min", "max", "step", "disabled", "checked", "selected", "required", "readonly", "open", "autocomplete", "rows", "cols", "scope", "colspan", "rowspan", "popover", "popovertarget", "novalidate"].contains(name) {
     return true
   }
   if !(name.starts_with("aria-") || name.starts_with("data-")) || name.len() < 6 {
@@ -57,6 +58,17 @@ fn attribute(name: String) -> Bool {
     }
   }
   true
+}
+
+// Accept forms that cannot carry a script scheme. Browsers ignore some whitespace
+// and control characters in a scheme, so match known prefixes, not bad ones.
+fn link(href: String) -> Bool {
+  for prefix in ["/", "#", "?", "./", "../", "https://", "http://", "mailto:", "tel:"] {
+    if href.starts_with(prefix) {
+      return true
+    }
+  }
+  false
 }
 
 fn emit[T](node: Node, selected: Option[String], depth: Int, state: T, write: fn(T, String) -> Result[T, String] effects { | e }) -> Result[T, String] effects { | e } {
@@ -71,28 +83,41 @@ fn emit[T](node: Node, selected: Option[String], depth: Int, state: T, write: fn
   }
   let tag = node.tag
   let single = ["input", "br", "hr"].contains(tag)
-  if !single && !["div", "span", "main", "nav", "section", "article", "aside", "header", "footer", "p", "strong", "em", "small", "b", "i", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "form", "button", "label", "select", "option", "fieldset", "legend", "dialog", "time", "details", "summary"].contains(tag) {
+  if !single && !["div", "span", "main", "nav", "section", "article", "aside", "header", "footer", "p", "strong", "em", "small", "b", "i", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "form", "button", "label", "select", "option", "fieldset", "legend", "dialog", "time", "details", "summary", "a", "textarea", "progress", "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td"].contains(tag) {
     return Err("unsupported HTML element")
   }
   if single && !node.children.is_empty() {
     return Err("void element has children")
   }
+  if tag == "textarea" && !node.children.is_empty() {
+    return Err("textarea has children")
+  }
   let mut opening = "<" + tag
   let mut names: Array[String] = []
   let mut value: Option[String] = None
   for (name, raw) in node.attrs {
-    if !attribute(name) || names.contains(name) {
+    let allowed = attribute(name) || tag == "a" && name == "href"
+    if !allowed || names.contains(name) {
       return Err("unsupported or duplicate HTML attribute")
+    }
+    if name == "href" && !link(raw) {
+      return Err("unsupported link target")
     }
     names = names.push(name)
     if name == "value" { value = Some(raw) }
     if tag == "option" && selected.is_some() && name == "selected" { continue }
+    if tag == "textarea" && name == "value" { continue }
     opening = opening + " " + name + "=\"" + html.escape(raw) + "\""
   }
   if tag == "option" && selected.is_some() && selected == value { opening = opening + " selected" }
   let mut output = write(state, opening + ">")?
   if single {
     return Ok(output)
+  }
+  if tag == "textarea" {
+    let content = value.unwrap_or("")
+    // The HTML parser drops one line break right after the opening tag.
+    output = write(output, (if content.starts_with("\n") || content.starts_with("\r") { "\n" } else { "" }) + html.escape(content))?
   }
   let mut keys: Map[String, Bool] = Map.new()
   for child in node.children {
