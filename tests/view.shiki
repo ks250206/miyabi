@@ -32,6 +32,37 @@ import miyabi.{text, el, keyed, when}
   }
 }
 
+@test fn textarea_value_becomes_its_content() {
+  let area = el("textarea", []).attr("rows", "3").attr("value", "</textarea><b>&").on("input", "note")
+  assert miyabi.render_html(area).unwrap() == "<textarea rows=\"3\">&lt;/textarea&gt;&lt;b&gt;&amp;</textarea>"
+  assert miyabi.render_html(el("textarea", []).attr("value", "\na")).unwrap() == "<textarea>\n\na</textarea>"
+  assert miyabi.render_html(el("textarea", []).attr("value", "\r\na")).unwrap() == "<textarea>\n\r\na</textarea>"
+  assert miyabi.render_html(el("textarea", [])).unwrap() == "<textarea></textarea>"
+  assert miyabi.render_html(el("textarea", [text("a")])).is_err()
+  assert miyabi.render_html(area.attr("value", "x")).is_err()
+}
+
+@test fn link_targets() {
+  for href in ["/rooms", "#top", "?page=2", "./a", "../a", "https://example.com/?a=1&b=2", "http://example.com", "mailto:a@example.com", "tel:+81"] {
+    assert miyabi.render_html(el("a", [text("x")]).attr("href", href)).is_ok()
+  }
+  assert miyabi.render_html(el("a", [text("x")]).attr("href", "/?a=\"&b")).unwrap() == "<a href=\"/?a=&quot;&amp;b\">x</a>"
+  for href in ["javascript:alert(1)", "JavaScript:alert(1)", " javascript:alert(1)", "java\tscript:alert(1)", "data:text/html,x", "vbscript:x", ""] {
+    assert miyabi.render_html(el("a", [text("x")]).attr("href", href)).is_err()
+  }
+  assert miyabi.render_html(el("div", []).attr("href", "/")).is_err()
+}
+
+@test fn tables_progress_and_popovers() {
+  let head = el("thead", [el("tr", [el("th", [text("Name")]).attr("scope", "col")])])
+  let body = el("tbody", [el("tr", [el("td", [text("A")])]).keyed("a")])
+  let table = el("table", [el("caption", [text("Rooms")]), head, body])
+  assert miyabi.render_html(table).unwrap() == "<table><caption>Rooms</caption><thead><tr><th scope=\"col\">Name</th></tr></thead><tbody><tr><td>A</td></tr></tbody></table>"
+  assert miyabi.render_html(el("progress", []).attr("max", "100").attr("value", "40")).unwrap() == "<progress max=\"100\" value=\"40\"></progress>"
+  let menu = el("div", [el("button", []).attr("popovertarget", "menu"), el("div", []).attr("id", "menu").attr("popover", "auto")])
+  assert miyabi.render_html(menu).unwrap() == "<div><button popovertarget=\"menu\"></button><div id=\"menu\" popover=\"auto\"></div></div>"
+}
+
 @test fn chunks_and_sink_failure() {
   let node = el("p", [text("Hello")])
   let start: Array[String] = []
