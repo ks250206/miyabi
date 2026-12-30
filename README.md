@@ -102,6 +102,27 @@ stop();
 
 `subscribe` は変更時に通知し、解除関数を返します。`batch` は同期処理の終了時に通知をまとめます。DOM イベントは自動でこの処理に包まれます。`mount` の戻り値 `destroy()` を呼ぶと購読、イベント、画面が破棄されます。同じルートへ再マウントすると前の画面は自動で破棄されます。
 
+### 通信と非同期処理
+
+`update` から、次の状態と一緒に「ブラウザに頼む処理」を返せます。結果は操作として `update` に届きます。
+
+```shiki
+import miyabi.command.{Command, get}
+
+pub fn initial() -> (Model, Array[Command]) {
+  (loading(), [get("./bookings.json").done("loaded").failed("failed")])
+}
+```
+
+```js
+import * as booking from "./booking.mjs";
+import { start } from "./host/app.mjs";
+
+start(document.querySelector("#app"), booking);
+```
+
+HTTP の要求、待ち時間、JavaScript の関数の呼び出しに対応します。`.latest(slot)` を付けると、同じ枠の古い処理を止めて結果を捨てます。処理は普通の値なので、`shiki test` で確かめられます。[予約サンプル](examples/booking/src/lib.shiki)がこの形の例で、詳しい使い方は[ガイド](https://ks250206.github.io/miyabi/guide/data/)にあります。
+
 ## テスト
 
 ```sh

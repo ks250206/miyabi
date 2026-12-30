@@ -1,25 +1,35 @@
-import booking.{Booking, loaded, update, visible}
+import booking.{Booking, edit, failed, initial, loaded, update, visible}
 
 @test fn filter_and_order() {
   let a = Booking { id: "a", title: "UI", room: "藤", hour: 10 }
   let b = Booking { id: "b", title: "会議", room: "桜", hour: 9 }
   let m = loaded([a, b])
   assert visible(m)[0].id == "b"
-  assert visible(update(m, "sort", "", ""))[0].id == "a"
-  assert visible(update(m, "search", " ui ", ""))[0].id == "a"
-  assert visible(update(m, "search", "桜", ""))[0].id == "b"
-  assert visible(update(m, "search", "楓", "")).is_empty()
+  assert visible(edit(m, "sort", "", ""))[0].id == "a"
+  assert visible(edit(m, "search", " ui ", ""))[0].id == "a"
+  assert visible(edit(m, "search", "桜", ""))[0].id == "b"
+  assert visible(edit(m, "search", "楓", "")).is_empty()
 }
 
 @test fn validate_and_add() {
-  let blank = update(loaded([]), "title", "  ", "")
-  assert update(blank, "add", "", "").bookings.is_empty()
-  let one = update(update(blank, "title", " 打ち合わせ ", ""), "add", "", "")
+  let blank = edit(loaded([]), "title", "  ", "")
+  assert edit(blank, "add", "", "").bookings.is_empty()
+  let one = edit(edit(blank, "title", " 打ち合わせ ", ""), "add", "", "")
   assert one.title.is_empty() && one.bookings[0].title == "打ち合わせ"
-  let conflict = update(update(one, "title", "会議", ""), "add", "", "")
+  let conflict = edit(edit(one, "title", "会議", ""), "add", "", "")
   assert conflict.bookings.len() == 1
-  let two = update(update(conflict, "hour", "14", ""), "add", "", "")
+  let two = edit(edit(conflict, "hour", "14", ""), "add", "", "")
   assert two.bookings.len() == 2
-  let edited = update(two, "rename", "面談", two.bookings[1].id)
+  let edited = edit(two, "rename", "面談", two.bookings[1].id)
   assert edited.bookings[1].title == "面談" && edited.bookings[0].title == "打ち合わせ"
+}
+
+@test fn loading_and_retry() {
+  let (start, commands) = initial()
+  assert start.phase == "loading" && commands.len() == 1
+  assert commands[0].url == "./bookings.json"
+  let (ready, none) = update(start, "loaded", "[{\"id\":\"a\",\"room\":\"桜\",\"title\":\"朝会\",\"hour\":9}]", "")
+  assert ready.phase == "ready" && ready.bookings[0].hour == 9 && none.is_empty()
+  assert update(start, "loaded", "<html>", "").0 == failed()
+  assert update(failed(), "retry", "", "") == (start, commands)
 }

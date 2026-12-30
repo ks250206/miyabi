@@ -13,6 +13,7 @@
 - チェックボックスとラジオボタンを状態と一致させる `Node.checked`
 - 入力が同じ部分の計算を省く `memo`
 - JavaScript の部品を組み込む `Node.plugin` と、`mount` の引数 `plugins`
+- 通信、待ち時間、JavaScript の呼び出しを `update` から頼む `miyabi.command` と、アプリを動かす `host/app.mjs` の `start`
 
 ### 変更
 

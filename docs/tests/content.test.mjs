@@ -36,9 +36,9 @@ test("the reference shows every public declaration", () => {
   const api = JSON.parse(read("src/generated/api.json"));
   const page = sources.find(([file]) => file === "reference/shiki.mdx")[1];
   const shown = [...page.matchAll(/<Api names=\{(\[.*?\])\}/g)].flatMap(m => JSON.parse(m[1]));
-  assert.deepEqual(shown.sort(), [...api.types, ...api.functions].map(item => item.name).sort());
+  assert.deepEqual(shown.sort(), [...api.types, ...api.functions].map(item => item.name.replace(/^lib\./, "")).sort());
   const host = sources.find(([file]) => file === "reference/host.mdx")[1];
-  for (const file of ["dom", "state"]) {
+  for (const file of ["app", "dom", "state"]) {
     for (const [, name] of read(`../host/${file}.mjs`).matchAll(/^export function (\w+)/gm)) assert.ok(host.includes("`" + name + "("), name);
   }
 });

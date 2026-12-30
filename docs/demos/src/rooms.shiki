@@ -1,0 +1,50 @@
+import miyabi.{Node, el, text, keyed}
+import miyabi.command.{Command, get}
+
+pub struct Room {
+  pub name: String,
+  pub seats: Int,
+}
+
+pub struct Model {
+  pub phase: String = "idle",
+  pub rooms: Array[Room] = [],
+}
+
+pub fn initial() -> (Model, Array[Command]) { (Model { .. }, []) }
+
+fn load(url: String) -> (Model, Array[Command]) {
+  (Model { phase: "loading", .. }, [get(url).done("loaded").failed("failed").latest("rooms")])
+}
+
+pub fn update(m: Model, action: String, value: String, _key: String) -> (Model, Array[Command]) {
+  match action {
+    "load" => load("../../rooms.json"),
+    "break" => load("../../missing.json"),
+    "loaded" => match Json.decode[Array[Room]](value) {
+      Ok(rooms) => (Model { phase: "ready", rooms }, []),
+      Err(_) => (Model { phase: "failed", .. }, []),
+    },
+    "failed" => (Model { phase: "failed", .. }, []),
+    _ => (m, []),
+  }
+}
+
+fn button(label: String, action: String) -> Node {
+  el("button", [text(label)]).attr("type", "button").on("click", action)
+}
+
+pub fn view(m: Model) -> Node {
+  let message = match m.phase {
+    "idle" => "まだ読み込んでいません",
+    "loading" => "読み込み中…",
+    "failed" => "読み込めませんでした",
+    _ => m.rooms.len().to_string() + "室あります",
+  }
+  let rows = keyed(m.rooms, fn(r: Room) { r.name }, fn(r: Room) { el("li", [text(r.name + "（" + r.seats.to_string() + "名）")]) })
+  el("div", [
+    el("div", [button("読み込む", "load"), button("失敗させる", "break")]).attr("class", "row"),
+    el("p", [text(message)]).attr("role", "status"),
+    el("ul", rows),
+  ])
+}

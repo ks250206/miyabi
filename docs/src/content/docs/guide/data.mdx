@@ -1,67 +1,133 @@
 ---
-title: データの読み込み
-description: 読み込み中、失敗、再試行を画面に表示する
+title: 通信と非同期処理
+description: サーバーとの通信、待ち時間、保存などを Shiki で書く
 ---
 
-通信は JavaScript 側で行い、結果を Shiki の状態に変換します。Shiki の `view` は、状態に応じた画面を返すだけです。
+import Demo from '~/Demo.astro'
 
-ここでは[予約サンプル](../../booking/)の作りを説明します。
+`update` は、次の状態と一緒に「ブラウザに頼む処理」を返せます。処理が終わると、結果が操作として `update` に届きます。
 
-## 段階を状態に入れる
+<Demo name="rooms" />
 
-```shiki
-pub fn loaded(rows: Array[Booking]) -> Model { Model { bookings: rows, phase: "ready", ..initial() } }
+「失敗させる」は、存在しないファイルを読み込みます。どちらのボタンも、読み込み中の表示を経て結果に変わります。
 
-pub fn failed() -> Model { Model { phase: "failed", ..initial() } }
-```
+## アプリの形
 
-`initial()` の `phase` は `"loading"` です。
-
-`view` の先頭で、段階ごとに画面を分けます。読み込み中は `role="status"`、失敗は `role="alert"` を付けると、読み上げソフトにも伝わります。
+次の 3 つの関数を公開します。
 
 ```shiki
-if m.phase == "loading" {
-  return el("p", [text("予約を読み込み中…")]).attr("role", "status")
-}
-if m.phase == "failed" {
-  return el("div", [
-    text("予約を読み込めませんでした"),
-    el("button", [text("再試行")]).on("click", "retry"),
-  ]).attr("role", "alert")
-}
+import miyabi.command.{Command, get}
+
+pub fn initial() -> (Model, Array[Command])
+pub fn update(m: Model, action: String, value: String, key: String) -> (Model, Array[Command])
+pub fn view(m: Model) -> Node
 ```
 
-## 読み込んで状態を置き換える
+頼む処理がないときは、`(m, [])` のように空の配列を返します。表示と同時に読み込みたいデータは、`initial` から頼みます。
+
+ブラウザ側は、`start` にモジュールを渡すだけです。
+
+```js title="app.mjs"
+import * as app from "./booking.mjs";
+import { start } from "./host/app.mjs";
+
+start(document.querySelector("#app"), app);
+```
+
+`booking.mjs` は、Shiki のコードを `shiki build` で変換したファイルです。
+
+## サーバーと通信する
+
+```shiki
+get("/api/bookings").done("loaded").failed("failed")
+post("/api/bookings", draft).done("saved").status(409, "taken").failed("failed")
+request("DELETE", "/api/bookings/" + id).keyed(id).done("removed").failed("failed")
+```
+
+`post` は、構造体などの値を JSON にして送ります。`PUT` などで JSON を送るときは、`request_json("PUT", url, value)` を使います。
+
+結果に応じて、次の操作が届きます。
+
+| 指定 | 届くとき | `value` |
+| --- | --- | --- |
+| `.done(action)` | 成功したとき（200 番台） | 応答の本文 |
+| `.failed(action)` | 失敗したとき | 応答の本文。応答がなければ空文字 |
+| `.status(code, action)` | その状態コードのとき。上の 2 つより優先する | 応答の本文 |
+
+JSON の本文は `Json.decode` で読み取ります。形が違うと `Err` になるので、失敗と同じ表示にできます。
+
+```shiki
+"loaded" => match Json.decode[Array[Room]](value) {
+  Ok(rooms) => (Model { phase: "ready", rooms }, []),
+  Err(_) => (Model { phase: "failed", .. }, []),
+},
+```
+
+`.keyed(key)` を付けると、同じキーが結果と一緒に届きます。どの行の結果かを区別できます。
+
+`.failed` を付けていない処理が失敗すると、コンソールにエラーを出します。
+
+## 古い結果を捨てる
+
+検索のように続けて頼む処理には、`.latest` で枠の名前を付けます。同じ枠で新しい処理を始めると、前の処理を止め、その結果は届きません。
+
+```shiki
+import std.url
+
+let query = url.encode(m.query).unwrap_or("")
+get("/api/search?q=" + query).done("found").failed("failed").latest("search")
+```
+
+`url.encode` は、`&` や日本語を URL に入れられる形に変えます。
+
+始めた処理を取りやめるときは、`cancel("search")` を返します。
+
+## 待ってから実行する
+
+<Demo name="memo_pad" />
+
+`delay` は、指定したミリ秒の後に操作を送ります。`.latest` と組み合わせると、入力が止まるまで待てます。
+
+定期的に更新するときは、結果を受け取るたびに次の `delay` を返します。
+
+## JavaScript の関数を呼ぶ
+
+ブラウザの機能や、既存の JavaScript を使うときは `call` で呼びます。上の例の `call("store", m.note)` は、次のように登録した関数を実行します。
 
 ```js
-const model = signal(initial());
-const controller = new AbortController();
-
-async function load() {
-  model.set(initial());
-  try {
-    const response = await fetch("./bookings.json", { signal: controller.signal });
-    if (!response.ok) throw new Error(response.statusText);
-    model.set(loaded(await response.json()));
-  } catch {
-    if (!controller.signal.aborted) model.set(failed());
-  }
-}
-
-const destroy = mount(root, derived([model], view), (action, value, key) => {
-  if (action === "retry") return load();
-  model.set(update(model.get(), action, value, key));
+start(root, app, {
+  ports: {
+    async store(note) {
+      await saveSomewhere(note);
+      return new Date().toLocaleTimeString("ja-JP");
+    },
+  },
 });
-load();
 ```
 
-- 「再試行」は通信を伴うため、`update` に渡さず JavaScript で処理します。
-- 画面を片付けるときは、`destroy()` の前に `controller.abort()` を呼びます。届いた応答で、終わった画面を更新しないためです。
+戻り値は文字列になり、`.done` の操作に届きます。例外が起きると、そのメッセージが `.failed` の操作に届きます。
 
-## Shiki に渡す値の形
+関数は、画面の更新が終わってから実行します。そのため、新しく表示した入力欄にフォーカスを移せます。2 つ目の引数では、次のものを受け取ります。
 
-構造体はフィールド名が同じオブジェクト、配列は配列、文字列は文字列として渡せます。Shiki の `Int` には、整数の `number` か `BigInt` を渡せます。JSON の数値はそのまま渡せますが、`9.5` のような小数はエラーになります。
+| 項目 | 内容 |
+| --- | --- |
+| `root` | 画面を表示している要素 |
+| `send` | 操作を送る関数。`send(action, value, key)` と呼ぶ |
+| `signal` | 処理を止めるときに中断する `AbortSignal` |
+| `key` | `.keyed` で付けたキー |
 
-Shiki から返る `Int` は、いつも `BigInt` です。JavaScript で計算するときは `Number(value)` で変換します。
+WebSocket のように続けて届くデータは、`send` で何度でも送れます。関数が `Promise` を返して終わらせずにいる間は、`cancel` で止められます。
 
-全体のコードは、[画面の定義](https://github.com/ks250206/miyabi/blob/main/examples/booking/src/lib.shiki)と[起動処理](https://github.com/ks250206/miyabi/blob/main/examples/booking/web/app.mjs)にあります。
+## テストする
+
+頼む処理は普通の値なので、通信しなくても確かめられます。
+
+```shiki
+@test fn retry_loads_again() {
+  let (m, commands) = update(failed(), "retry", "", "")
+  assert m.phase == "loading"
+  assert commands == [get("./bookings.json").done("loaded").failed("failed")]
+}
+```
+
+[予約サンプル](../../booking/)も、この形で作っています。全体のコードは[リポジトリ](https://github.com/ks250206/miyabi/blob/main/examples/booking/src/lib.shiki)にあります。

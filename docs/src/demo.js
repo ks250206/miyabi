@@ -1,4 +1,4 @@
-import { signal, derived } from './generated/host/state.mjs'
+import { start } from './generated/host/app.mjs'
 import { hydrate } from './generated/host/dom.mjs'
 import { pad } from './pad.js'
 
@@ -24,19 +24,27 @@ function summarize(records) {
   return counts.filter(([, n]) => n).map(([name, n]) => name + ' ' + n).join('、') || 'なし'
 }
 
-async function start(root) {
+// Stands in for storage on a server.
+const store = async () => new Date().toLocaleTimeString('ja-JP')
+
+async function run(root) {
   const demos = await import('./generated/demos.mjs')
   const name = root.dataset.demo
   const log = root.parentElement.querySelector('.demo-log')
-  const model = signal(demos[name + '_initial']())
   const changes = new MutationObserver(() => {})
-  hydrate(root, derived([model], demos[name + '_view']), (action, value, key) => {
-    model.set(demos[name + '_update'](model.get(), action, value, key))
-    // Rendering finishes after this callback returns.
-    queueMicrotask(() => {
-      log.textContent = `操作 ${action} / 値 ${JSON.stringify(value)}${key && ` / キー ${key}`} → 変更した DOM：${summarize(changes.takeRecords())}`
-    })
-  }, { pad })
+  const pair = root.dataset.commands === 'true' ? result => result : model => [model, []]
+  start(root, {
+    initial: () => pair(demos[name + '_initial']()),
+    view: demos[name + '_view'],
+    update(model, action, value, key) {
+      // Rendering finishes after this callback returns.
+      queueMicrotask(() => {
+        const shown = value.length > 40 ? value.slice(0, 40).replace(/\s+/g, ' ') + '…' : value
+        log.textContent = `操作 ${action} / 値 ${JSON.stringify(shown)}${key && ` / キー ${key}`} → 変更した DOM：${summarize(changes.takeRecords())}`
+      })
+      return pair(demos[name + '_update'](model, action, value, key))
+    },
+  }, { mount: hydrate, plugins: { pad }, ports: { store } })
   changes.observe(root, { subtree: true, childList: true, characterData: true, attributes: true })
   root.dataset.ready = ''
 }
@@ -45,7 +53,7 @@ const near = new IntersectionObserver(entries => {
   for (const { isIntersecting, target } of entries) {
     if (!isIntersecting) continue
     near.unobserve(target)
-    start(target)
+    run(target)
   }
 }, { rootMargin: '600px' })
 for (const root of document.querySelectorAll('[data-demo]')) near.observe(root)

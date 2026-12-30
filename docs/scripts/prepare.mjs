@@ -15,18 +15,21 @@ mkdirSync(out, { recursive: true });
 rmSync("demos/src/built", { recursive: true, force: true });
 mkdirSync("demos/src/built");
 const names = readdirSync("demos/src").filter(file => /^(?!lib)\w+\.shiki$/.test(file)).map(file => file.replace(".shiki", ""));
-let lib = "import miyabi\n";
+let lib = "import miyabi\nimport miyabi.command.{Command}\n";
 let body = "pub fn html(node: miyabi.Node) -> Result[String, String] { miyabi.render_html(node) }\n";
 for (const name of names) {
   const unique = name.replace(/(?:^|_)(\w)/g, (_, letter) => letter.toUpperCase()) + "Model";
   const source = readFileSync(`demos/src/${name}.shiki`, "utf8").replace(/\bModel\b/g, unique);
   writeFileSync(`demos/src/built/${name}.shiki`, source);
   const type = source.match(/^pub fn initial\(\) -> (.+?) \{/m)[1];
+  // Some demos also return commands, next to the model.
+  const commands = type.match(/^\((.+), Array\[Command\]\)$/);
   // Types declared in the demo need its module name.
-  const model = type.replace(/\w+/g, word => source.includes(`pub struct ${word} {`) ? `${name}.${word}` : word);
+  const model = (commands?.[1] ?? type).replace(/\w+/g, word => source.includes(`pub struct ${word} {`) ? `${name}.${word}` : word);
   lib += `import built.${name}\n`;
-  body += `pub fn ${name}_initial() -> ${model} { ${name}.initial() }
-pub fn ${name}_update(m: ${model}, action: String, value: String, key: String) -> ${model} { ${name}.update(m, action, value, key) }
+  const next = commands ? `(${model}, Array[Command])` : model;
+  body += `pub fn ${name}_initial() -> ${next} { ${name}.initial() }
+pub fn ${name}_update(m: ${model}, action: String, value: String, key: String) -> ${next} { ${name}.update(m, action, value, key) }
 pub fn ${name}_view(m: ${model}) -> miyabi.Node { ${name}.view(m) }\n`;
 }
 writeFileSync("demos/src/lib.shiki", lib + "\n" + body);

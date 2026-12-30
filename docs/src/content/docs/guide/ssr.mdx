@@ -28,6 +28,12 @@ const model = signal(savedModel);
 const destroy = hydrate(root, derived([model], view), dispatch);
 ```
 
+[`start`](../data/) を使うアプリでは、次のように書きます。
+
+```js
+start(root, app, { model: savedModel, mount: hydrate });
+```
+
 `savedModel` は、サーバーが HTML の生成に使った状態です。JSON としてページに埋め込むなどの方法で、ブラウザに渡します。
 
 - **画面が違う場合**：違う部分だけを作り直し、コンソールに警告を 1 回出します。現在時刻や乱数を `view` の中で使うと起こります。

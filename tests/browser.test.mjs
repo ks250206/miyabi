@@ -114,14 +114,14 @@ test("remount releases previous subscriptions and listeners", async t => {
 });
 
 test("Shiki HTML and DOM rendering agree for lists, nested fields and branches", async t => {
-  const { initial, failed, loaded, server_view, update } = await import("../dist/booking.mjs");
+  const { loading, failed, loaded, server_view, edit } = await import("../dist/booking.mjs");
   const ready = loaded([
     { id: "x", room: "桜", title: 'A & "<morning>"', hour: 9 },
     { id: "y", room: "藤", title: "設計", hour: 12 },
   ]);
   const page = await open(t);
   await page.goto(url);
-  const states = [initial(), failed(), loaded([]), ready, update(ready, "sort", "", "")];
+  const states = [loading(), failed(), loaded([]), ready, edit(ready, "sort", "", "")];
   for (const model of states) {
     const html = server_view(model);
     assert.equal(html.tag, "Ok", html.value);

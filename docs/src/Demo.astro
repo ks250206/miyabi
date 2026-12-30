@@ -7,12 +7,15 @@ const { name, code = true } = Astro.props
 const sources = import.meta.glob<string>('../demos/src/*.shiki', { query: '?raw', import: 'default' })
 const source = await sources[`../demos/src/${name}.shiki`]()
 // Show the Shiki view before the scripts load. The browser then takes over this HTML.
-const first = demos.html(demos[name + '_view'](demos[name + '_initial']()))
+const initial = demos[name + '_initial']()
+// Demos with commands return a pair.
+const model = source.includes('Array[Command]') ? initial[0] : initial
+const first = demos.html(demos[name + '_view'](model))
 if (typeof first.value !== 'string') throw new Error(`${name}: ${JSON.stringify(first)}`)
 ---
 
 <div class="demo not-content" role="group" aria-label={`${name} の実演`}>
-  <div class="demo-stage" data-demo={name} set:html={first.value} />
+  <div class="demo-stage" data-demo={name} data-commands={source.includes('Array[Command]')} set:html={first.value} />
   <p class="demo-log">操作すると、変更した DOM をここに数えて表示します</p>
 </div>
 {code && <Code code={source.trimEnd()} lang="shiki" title={`${name}.shiki`} />}
