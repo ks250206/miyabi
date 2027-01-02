@@ -10,7 +10,7 @@ Shiki Edition 2026 向けの Web UI ライブラリです。Shiki で状態か�
 
 ## 予約サンプルを試す
 
-[Shiki CLI 0.14.1](https://github.com/ks250206/shiki-lang/releases/tag/v0.14.1)、Node.js 24、Bash で動作確認しています。開発にも実行にも Python は不要です。
+[Shiki CLI 0.15.2](https://github.com/ks250206/shiki-lang/releases/tag/v0.15.2)、Node.js 24、Bash で動作確認しています。開発にも実行にも Python は不要です。
 
 ```sh
 git clone https://github.com/ks250206/miyabi.git
